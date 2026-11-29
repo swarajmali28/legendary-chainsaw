@@ -2,13 +2,29 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
 <title>CampusFest | Growth Center</title>
 <style>
     :root {
+        --page: #f4f7fa;
+        --surface: #fff;
+        --surface-muted: #edf3f7;
+        --text: #172b39;
+        --text-muted: #496173;
+        --border: #d3dfe7;
+        --control-border: #7a8d99;
+        --accent: #0f766e;
+        --accent-text: #115e59;
+        --accent-surface: #e4f4f1;
+        --danger: #a52f2a;
+        --danger-surface: #fbe9e7;
+        --warning: #895a09;
+        --warning-surface: #fff1d6;
+        --chart-historical: #536d84;
         font-family: Inter, system-ui, sans-serif;
-        color: #dce7ef;
-        background: #0b141d
+        color-scheme: light;
+        color: var(--text);
+        background: var(--page)
     }
 
     * {
@@ -16,18 +32,16 @@
     }
 
     body {
-        margin: 0;
-        background: #0b141d
+        margin: 0
     }
 
     header {
-        background: #101f2b;
-        color: #f3f7fa;
+        background: var(--surface);
         padding: 20px 4%;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        border-bottom: 1px solid #1d3443
+        border-bottom: 1px solid var(--border)
     }
 
     h1 {
@@ -46,12 +60,8 @@
 
     small,
     .muted {
-        color: #91a6b5;
+        color: var(--text-muted);
         font-size: 12px
-    }
-
-    header small {
-        color: #b7cad6
     }
 
     main {
@@ -68,8 +78,8 @@
     }
 
     button {
-        background: #14877f;
-        color: #fff;
+        background: var(--accent);
+        color: var(--surface);
         border: 0;
         border-radius: 7px;
         padding: 10px 15px;
@@ -78,18 +88,28 @@
     }
 
     button.secondary {
-        background: #263946;
-        color: #dce7ef;
-        border: 1px solid #35505f
+        background: var(--surface-muted);
+        color: var(--text);
+        border: 1px solid var(--control-border)
     }
 
-    button:hover {
-        filter: brightness(1.12)
+    button:not(:disabled):hover {
+        filter: brightness(.94)
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px
+    }
+
+    #talk-to-chatbot {
+        display: block;
+        margin-bottom: 16px;
     }
 
     .panel {
-        background: #111f29;
-        border: 1px solid #263945;
+        background: var(--surface);
+        border: 1px solid var(--border);
         border-radius: 11px;
         padding: 18px;
         margin-bottom: 16px;
@@ -104,8 +124,8 @@
     }
 
     .metric {
-        background: #111f29;
-        border: 1px solid #263945;
+        background: var(--surface);
+        border: 1px solid var(--border);
         border-radius: 10px;
         padding: 15px
     }
@@ -114,7 +134,7 @@
         font-size: 25px;
         display: block;
         margin: 7px 0;
-        color: #55c6bc
+        color: var(--accent-text)
     }
 
     .grid {
@@ -139,13 +159,13 @@
     td {
         text-align: left;
         padding: 11px 9px;
-        border-bottom: 1px solid #263945;
+        border-bottom: 1px solid var(--border);
         white-space: nowrap
     }
 
     th {
-        background: #1a303d;
-        color: #bfd0dc;
+        background: var(--surface-muted);
+        color: var(--text-muted);
         font-size: 12px
     }
 
@@ -154,19 +174,24 @@
         flex-direction: column;
         gap: 4px;
         font-size: 12px;
-        color: #a9bcc8
+        color: var(--text-muted)
     }
 
     input,
     select,
     textarea {
-        border: 1px solid #35505f;
+        border: 1px solid var(--control-border);
         border-radius: 6px;
         padding: 9px;
         font: inherit;
-        color: #eef5f8;
+        color: var(--text);
         width: 100%;
-        background: #0d1922
+        background: var(--surface)
+    }
+
+    ::placeholder {
+        color: var(--text-muted);
+        opacity: 1
     }
 
     textarea {
@@ -182,14 +207,14 @@
 
     .bar {
         height: 11px;
-        background: #263945;
+        background: var(--border);
         border-radius: 5px;
         overflow: hidden
     }
 
     .fill {
         height: 100%;
-        background: #55c6bc
+        background: var(--accent)
     }
 
     .barrow {
@@ -206,45 +231,45 @@
     .pill {
         padding: 4px 9px;
         border-radius: 12px;
-        background: #203d47;
+        background: var(--surface-muted);
         font-weight: 600
     }
 
     .Stop {
-        color: #ff9b8d;
-        background: #4a2928
+        color: var(--danger);
+        background: var(--danger-surface)
     }
 
     .Scale {
-        color: #72d9c8;
-        background: #1b493f
+        color: var(--accent-text);
+        background: var(--accent-surface)
     }
 
     .Change {
-        color: #ffc56f;
-        background: #4c3d22
+        color: var(--warning);
+        background: var(--warning-surface)
     }
 
     .alert {
-        border: 1px solid #35505f;
+        border: 1px solid var(--border);
         border-left-width: 4px;
         border-radius: 8px;
         padding: 12px;
         margin: 8px 0;
-        background: #14242e
+        background: var(--surface-muted)
     }
 
-    .alert.critical { border-left-color: #ff8175 }
-    .alert.warning { border-left-color: #ffc56f }
-    .alert.success { border-left-color: #55c6bc }
-    .alert.info { border-left-color: #91a6b5 }
+    .alert.critical { border-left-color: var(--danger) }
+    .alert.warning { border-left-color: var(--warning) }
+    .alert.success { border-left-color: var(--accent) }
+    .alert.info { border-left-color: var(--chart-historical) }
 
     .chart-row { margin: 12px 0 }
     .chart-label { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; margin-bottom: 5px }
-    .chart-track { height: 12px; overflow: hidden; border-radius: 8px; background: #263945 }
-    .chart-fill { height: 100%; background: #55c6bc }
-    .chart-fill.performance { background: #ffc56f }
-    .chart-fill.historical { background: #7690a1 }
+    .chart-track { height: 12px; overflow: hidden; border-radius: 8px; background: var(--border) }
+    .chart-fill { height: 100%; background: var(--accent) }
+    .chart-fill.performance { background: var(--warning) }
+    .chart-fill.historical { background: var(--chart-historical) }
     .forecast-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(230px,1fr)); gap: 16px }
     .metric small[title] { text-decoration: underline dotted; cursor: help }
 
@@ -257,20 +282,20 @@
 
     .msg {
         padding: 12px;
-        background: #1a303d;
+        background: var(--surface-muted);
         border-radius: 8px;
         margin-bottom: 9px;
         line-height: 1.5
     }
 
     .me {
-        background: #183d3a
+        background: var(--accent-surface)
     }
 
     .note {
         padding: 10px 14px;
-        border-left: 3px solid #55c6bc;
-        background: #172d32;
+        border-left: 3px solid var(--accent);
+        background: var(--accent-surface);
         margin-bottom: 15px;
         font-size: 13px
     }
@@ -280,26 +305,26 @@
     }
 
     a {
-        color: #55c6bc
+        color: var(--accent-text)
     }
 
     dialog {
-        border: 1px solid #35505f;
+        border: 1px solid var(--border);
         border-radius: 12px;
         max-width: 780px;
         width: 90%;
-        background: #111f29;
-        color: #dce7ef;
-        box-shadow: 0 10px 40px #000b
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: 0 10px 40px rgb(23 43 57 / 24%)
     }
 
     dialog::backdrop {
-        background: #02070bba
+        background: rgb(23 43 57 / 42%)
     }
 
     footer {
         font-size: 12px;
-        color: #91a6b5;
+        color: var(--text-muted);
         padding: 12px 0
     }
 
@@ -316,8 +341,8 @@
         margin: -2px 0 10px;
         padding: 8px 12px;
         border-radius: 8px;
-        color: #b8d8d4;
-        background: #183d3a;
+        color: var(--accent-text);
+        background: var(--accent-surface);
         font-size: 13px
     }
 
@@ -331,8 +356,8 @@
     }
 
     ::selection {
-        background: #32756f;
-        color: #fff
+        background: var(--accent);
+        color: var(--surface)
     }
 </style>
 <header>
@@ -379,7 +404,8 @@
         });
         const alertItems = M.alerts(state, z);
         const chart = chartValues.map(([label, value, kind]) => `<div class="chart-row"><div class="chart-label"><span>${label}</span><b>${f(value)} attendees</b></div><div class="chart-track" role="img" aria-label="${label}: ${f(value)} attendees"><div class="chart-fill ${kind}" style="width:${Math.max(0, Math.min(100, Number(value) / maxChart * 100))}%"></div></div></div>`).join('');
-        v.innerHTML = `${stateLoadWarning ? `<div class="alert warning" role="status">${esc(stateLoadWarning)}</div>` : ''}<div class="note">Historical 2025 figures are source actuals. Campaign values are simulated or user-entered. Plan forecast assumes all plans achieve target; performance forecast uses completed pilot results where available and clearly marks planning fallbacks.</div>
+        v.innerHTML = `<button type="button" id="talk-to-chatbot">Talk to chatbot</button>
+        ${stateLoadWarning ? `<div class="alert warning" role="status">${esc(stateLoadWarning)}</div>` : ''}<div class="note">Historical 2025 figures are source actuals. Campaign values are simulated or user-entered. Plan forecast assumes all plans achieve target; performance forecast uses completed pilot results where available and clearly marks planning fallbacks.</div>
         <div class="cards">
           ${metric('Attendance target', f(state.target), '2026 planning assumption')}
           ${metric('Plan-based attendance forecast', f(z.forecast), `Unconstrained ${f(z.unconstrained)}`)}
@@ -404,6 +430,15 @@
         <section class="panel"><h2>Budget snapshot</h2><div class="cards">${metric('Assumed repeat baseline allocation', m(state.baselineSpend), 'Planning assumption; not actual 2026 spend')}${metric('Incremental campaign allocations', m(z.planned), 'Campaign budgets')}${metric('Simulated / entered actual spend', m(z.spent), 'Does not include 2025 actuals')}${metric('Remaining approved budget', m(z.budgetRemaining), z.budgetRemaining < 0 ? 'Overspend' : 'Approved budget less actual spend')}${metric('Unallocated approved budget', m(z.unallocatedBudget), 'Budget less baseline and campaign allocations')}</div></section>
         <section class="panel"><h2>Scenario planner</h2><p class="muted">Sensitivity model only. Update assumptions and apply to persist them for this browser.</p><div class="fields">${[['target','Attendance target'],['stretchTarget','Stretch target'],['capacity','Provisional capacity'],['rate','Registered show-up rate'],['walkins','Expected walk-ins'],['baselineRegs','Retained baseline registrations'],['baselineSpend','Assumed baseline investment'],['marginalCPR','Marginal cost per registration'],['conditionalReserve','Conditional experiment reserve'],['approvedBudget','Approved total budget']].map(([key,label])=>`<label>${label}<input id="s-${key}" type="number" min="0" step="${key==='rate'?'.0001':'any'}" value="${state[key]}"></label>`).join('')}</div><p>Required registrations: <b>${z.required===null?'Unavailable at 0% show-up':f(z.required)}</b> · Incremental required: <b>${z.incrementalRequired===null?'—':f(z.incrementalRequired)}</b> · Estimated acquisition: <b>${z.scenarioEstimatedAcquisition===null?'—':m(z.scenarioEstimatedAcquisition)}</b> · Estimated total investment: <b>${z.scenarioEstimatedTotal===null?'—':m(z.scenarioEstimatedTotal)}</b> · Budget gap: <b>${z.scenarioEstimatedTotal===null?'—':m(z.scenarioEstimatedTotal-z.budget)}</b></p><button onclick="scenario()">Apply assumptions</button> <button class="secondary" onclick="reset()">Reset demo</button></section>
         <details class="panel"><summary><b>Forecast methodology and limitations</b></summary><p><b>Plan-based:</b> (retained baseline registrations ${f(state.baselineRegs)} + active campaign plans ${f(z.plan)}) × show-up rate ${f(state.rate * 100)}% + expected walk-ins ${f(state.walkins)} = ${f(z.unconstrained)} unconstrained attendees; capacity-constrained plan forecast ${f(z.forecast)}.</p><p><b>Performance-based:</b> for complete pilots, full campaign plan × observed pilot registrations ÷ pilot target. Incomplete pilots use their plan as an explicitly labelled fallback. Stopped/paused campaigns contribute acquired registrations only. Conditional campaigns with no registration plan do not add forecast volume.</p>${table(['Campaign','Forecast contribution','Basis'], z.performance.contributions.map(c => [esc(c.name), f(c.registrations), esc(c.source)]))}<p>Completed pilot records: ${complete} of ${plannedCampaigns} planned campaigns; fallback campaigns: ${z.performance.fallback.length ? z.performance.fallback.map(id => esc(state.campaigns.find(c => c.id === id)?.name || id)).join(', ') : 'none'}. Historical source snapshot: 20 April 2025; simulated inputs reflect the latest browser-local save. No statistical confidence interval is claimed. Forecasts are scenario estimates, not actual attendance. Data classification: historical source actuals, simulated pilot inputs and user-entered assumptions.</p></details>`;
+        $('talk-to-chatbot').onclick = () => {
+            selectTab('analyst');
+            $(thinking ? 'mode' : 'question').focus();
+        };
+    }
+
+    function selectTab(nextTab) {
+        tab = nextTab;
+        render();
     }
 
     function render() {
@@ -419,7 +454,7 @@
     function editCampaign(id) { let c = state.campaigns.find(c => c.id === id) || { id: 'P' + Date.now(), name: '', channel: '', audience: '', owner: '', start: 'T-10 weeks', end: 'T-8 weeks', hypothesis: '', kpi: 'Registrations', goal: 10, limit: 90, budget: 0, pilot: 0, plan: 0, reach: 0, starts: 0, regs: 0, spend: null, attendees: 0, guard: 0, guardLimit: 0, guardName: 'Duplicate %', lift: 0, status: 'Planned', maturity: 'Not started', notes: '' }; $('editTitle').textContent = 'Campaign / experiment'; let nums = ['goal', 'limit', 'budget', 'pilot', 'plan', 'reach', 'starts', 'regs', 'spend', 'attendees', 'guard', 'guardLimit', 'lift']; let labels = { goal: 'Pilot target', limit: 'CPR ceiling (INR)', budget: 'Full incremental budget', pilot: 'Pilot allocation', plan: 'Full incremental registrations', regs: 'Pilot net registrations', reach: 'Reported reach', starts: 'Registration starts', attendees: 'Verified incremental attendees', guard: 'Guardrail actual', guardLimit: 'Guardrail limit', guardName: 'Guardrail name', lift: 'Show-up lift (pp)', start: 'Start', end: 'Deadline' }; $('editfields').innerHTML = ['name', 'channel', 'audience', 'owner', 'start', 'end', 'hypothesis', 'guardName', 'notes'].map(k => field(k, labels[k] || k, c[k] || '')).join('') + nums.map(k => field(k, labels[k] || k, c[k] ?? (k === 'spend' ? '' : 0), 'number')).join('') + field('kpi', 'Primary KPI', c.kpi, 'select', ['Registrations', 'Show-up lift (pp)']) + field('status', 'Operational status', c.status, 'select', ['Planned', 'Pilot', 'Scaling', 'Paused', 'Stopped', 'Archived']) + field('maturity', 'Experiment maturity', c.maturity || 'In Progress', 'select', ['Not started', 'In Progress', 'Complete']); $('editform').onsubmit = e => { e.preventDefault(); let n = Object.fromEntries(new FormData(e.target)); nums.forEach(k => n[k] = k === 'spend' && n[k] === '' ? null : Number(n[k])); if (nums.some(k => k !== 'lift' && n[k] !== null && (!Number.isFinite(n[k]) || n[k] < 0)) || !n.name.trim() || !n.owner.trim() || (n.kpi === 'Registrations' && n.goal <= 0) || (n.pilot > n.budget) || (n.attendees > n.regs)) { alert('Check required name/owner, nonnegative metrics, positive registration target, pilot budget, and registered attendee count.'); return } let obj = { ...c, ...n }; if (state.campaigns.some(x => x.id === obj.id && x.id !== c.id)) { alert('Campaign ID already exists.'); return } state.campaigns = state.campaigns.filter(x => x.id !== c.id).concat(obj).sort((a, b) => a.id.localeCompare(b.id)); editor.close(); save() }; editor.showModal() }
     function editTask(id) { let t = state.tasks.find(x => x.id === id) || { id: 'T' + Date.now(), campaign: state.campaigns[0].id, title: '', owner: '', due: 'T-8 weeks', status: 'Open' }; $('editTitle').textContent = 'Task'; $('editfields').innerHTML = field('title', 'Action', t.title) + field('owner', 'Owner', t.owner) + field('due', 'Deadline', t.due) + field('campaign', 'Campaign ID', t.campaign, 'select', state.campaigns.map(c => c.id)) + field('status', 'Status', t.status, 'select', ['Open', 'In progress', 'Done']); $('editform').onsubmit = e => { e.preventDefault(); state.tasks = state.tasks.filter(x => x.id !== t.id).concat({ ...t, ...Object.fromEntries(new FormData(e.target)) }); editor.close(); save() }; editor.showModal() }
     function confirmTask() { if (pending) { state.tasks.push({ ...pending, id: 'T' + Date.now() }); pending = null; messages.push({ role: 'assistant', text: 'Task saved. View it in Tasks.' }); save() } }
-    document.querySelectorAll('nav button').forEach(b => b.onclick = () => { tab = b.dataset.tab; render() }); render();
+    document.querySelectorAll('nav button').forEach(b => b.onclick = () => selectTab(b.dataset.tab)); render();
 </script>
 
 </html>
