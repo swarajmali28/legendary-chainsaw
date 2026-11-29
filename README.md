@@ -1,6 +1,26 @@
 # CampusFest 2026 — RISA Growth APM | Challenge A
 
-## Submission and quick start
+## Preview and 60-second demo
+
+[CampusFest Vercel project](https://vercel.com/swaraj-b8d0/legendary-chainsaw) · [GitHub repository](https://github.com/swarajmali28/legendary-chainsaw)
+
+1. **Overview** shows the attendance forecast, target, and next action. Select **Ask about the bottleneck** to see why Organic search needs attention.
+2. In **Chatbot**, ask **What should we do about it?**, then **Create a task for it** and confirm. Ask **Do we know what caused the drop-off?** to check the evidence limit.
+3. In **Campaigns**, open **Evidence and thresholds**, or choose **Log week** to track pace. **Performance** shows the event plan and allows a preview of moving unused funding from a stopped campaign to one eligible to scale.
+
+Model-backed chat is optional. Set `GEMINI_API_KEY` or `OPENAI_API_KEY` on the server or in the Vercel project. Offline analysis works without credentials.
+
+### Planning assumptions
+
+| Assumption | Initial setting | Where to edit |
+| --- | --- | --- |
+| Base and stretch attendance | 3,000 and 3,500 | Performance → Scenario planner |
+| Event capacity | 3,500 provisional, pending venue confirmation | Performance → Scenario planner |
+| Retained registrations, show-up and walk-ins | 2,800, 68.75% and 125 | Performance → Scenario planner |
+| Acquisition decision thresholds | Stop below 80% of registration target or above 125% of the CPR ceiling | Campaigns → Edit |
+| Festival date | Unscheduled until the team sets a planning date | Tasks → Event date for relative deadlines |
+
+## Setup
 
 ### Deploy to Vercel
 
@@ -18,7 +38,9 @@
 - **2025 baseline** provides sourced historical comparisons, the reconciled channel and monthly tables, and a link to the original attendee workbook. Activity totals and unique registrant counts use different counting rules. Registrations per start is a diagnostic proxy. Registered show-up uses matched check-ins, excluding the 125 verified unregistered attendees.
 - **Chatbot** reads the current simulation, confirmed tasks, and workbook aggregates. It can identify a measurable bottleneck, explain a campaign recommendation, and propose a task for confirmation.
 
-Campaigns, tasks, scenario assumptions, and recent measurement edits persist under the existing browser-local `campusfest-v1` key. The app retains previously saved records. The measurement log records when users edited the simulation. Diagnosing a 2026 performance trend would require dated observations, and synchronizing edits across users would require a shared backend.
+Campaigns, tasks, scenario assumptions, and weekly pilot observations persist under the existing browser-local `campusfest-v1` key. The app retains previously saved records. For relative task deadlines, set a festival date in Tasks or override an individual deadline using the date picker. Weekly observations have their own targets and track pace separately from the campaign totals. The measurement edit log records changes to those totals.
+
+Budget transfers require a stopped donor with recorded spend and an acquisition campaign that qualifies to scale. The preview uses observed CPR to estimate additional registrations and checks both attendance forecasts against provisional capacity. Confirmation updates the approved allocations and registration plan, while recorded spend stays fixed.
 
 ### Run locally
 
@@ -28,7 +50,7 @@ Campaigns, tasks, scenario assumptions, and recent measurement edits persist und
 
 ### Chatbot data and optional model providers
 
-**Offline analysis** computes supported answers directly from the dashboard's current records. **Model when available** uses `POST /api/ask`, with an automatic offline fallback. The configured model receives the workbook aggregates, current simulation, calculated metrics, recommendations, and recent conversation as request-time context. No fine-tuning is performed. The untouched `Attendee Dataset.xlsx` stays in the repository for reviewer testing.
+**Offline analysis** computes supported answers directly from the dashboard's current records. **Model when available** uses `POST /api/ask`, with an automatic offline fallback. The configured model receives the workbook aggregates, current simulation, calculated metrics, recommendations, and recent conversation as request-time context. No fine-tuning is performed. Download the untouched `Attendee Dataset.xlsx` from the 2025 baseline tab.
 
 Set the provider key as a local server environment variable or in **Vercel → Project Settings → Environment Variables**. Redeploy Vercel after changing variables. Keys stay on the server.
 
@@ -37,7 +59,7 @@ Set the provider key as a local server environment variable or in **Vercel → P
 | Google Gemini | `GEMINI_API_KEY` | `GEMINI_MODEL` (default `gemini-2.5-flash`), `GEMINI_API_BASE` |
 | OpenAI-compatible | `OPENAI_API_KEY` | `CAMPUS_MODEL` (default `gpt-4o-mini`), `CAMPUS_API_BASE` |
 
-### Reviewer walkthrough
+### Verification walkthrough
 
 1. In **Overview**, select **Ask about the bottleneck**. The initial simulation identifies Organic search, with 38 registrations from 100 starts. Ask **What should we do about it?** for the recommendation and evidence.
 2. Select **Create a task for it**, review the owner and due date, then confirm. Open **Tasks** to verify the saved action. Ask **Do we know what caused the drop-off?** to see the evidence limit.
@@ -108,7 +130,7 @@ Scale if ≥100% of pilot target and CPR at or below cap, guardrails met. Change
 
 ## Product architecture, data, tests
 
-`build_data.py`: Python/openpyxl/pandas, source audit and aggregates. Rebuild: `python -m pip install openpyxl pandas`; `python build_data.py`; regenerate data.js from data.json (`const DATA = <JSON>;`). Historical data.json has baseline, channels, monthly, audit, latest_status, interaction_types. Browser `localStorage` key `campusfest-v1` stores state: scenario target/capacity/rate/walkins/repeat budget and regs; campaigns with IDs, channel/audience/owner/start/end/hypothesis/KPI/goal/cost cap/planned budget/pilot allocation/planned incremental regs/reach/starts/pilot regs/spend/attendees/guardrail/lift/status/notes; tasks with ID/campaign/title/owner/deadline/status. These are editable aggregate simulation inputs; operator is responsible for deduplicating incremental registrants and validating holdouts. Forecast is plan-based, not extrapolation of pilot speed; stopped campaigns excluded from forecast, spend remains. Actuals and forecast are separate. No backend database or cross-device synchronization. No task auto-execution: confirmation required. Offline analysis supports common intents and campaign follow-ups. The model-backed mode handles broader questions if configured and receives aggregate context. Historical data unchanged; future extension: read-only SQL tools over workbook, date filters, multi-user DB/auth, cohort experimental estimates, audit log, automated guardrail checks.
+`build_data.py`: Python/openpyxl/pandas, source audit and aggregates. Rebuild: `python -m pip install openpyxl pandas`; `python build_data.py`; regenerate data.js from data.json (`const DATA = <JSON>;`). Historical data.json has baseline, channels, monthly, audit, latest_status, interaction_types. Browser `localStorage` key `campusfest-v1` stores state: scenario target/capacity/rate/walkins/repeat budget and regs; campaigns with IDs, channel/audience/owner/start/end/hypothesis/KPI/goal/cost cap/planned budget/pilot allocation/planned incremental regs/reach/starts/pilot regs/spend/attendees/guardrail/lift/status/notes; tasks with ID/campaign/title/owner/deadline/status. These are editable aggregate simulation inputs; operator is responsible for deduplicating incremental registrants and validating holdouts. The plan forecast excludes stopped campaigns. The pilot-based forecast retains the registrations they already acquired, and recorded spend stays in both views. Actuals and forecast are separate. No backend database or cross-device synchronization. Chatbot task creation and status changes require confirmation. Offline analysis supports common intents and campaign follow-ups. The model-backed mode handles broader questions if configured and receives aggregate context. Historical data unchanged; future extension: read-only SQL tools over workbook, date filters, multi-user DB/auth, cohort experimental estimates, audit log, automated guardrail checks.
 
 The implementation uses HTML, CSS, JavaScript, Python, and the original synthetic workbook. Browser tests exercise the full insight-to-task workflow and reload persistence. Live model behavior depends on the configured provider.
 
@@ -117,14 +139,14 @@ The implementation uses HTML, CSS, JavaScript, Python, and the original syntheti
 | Requirement | Status / evidence |
 |---|---|
 | Tier 1 city selection and rationale | Complete: Mumbai, slide 1 + research |
-| Challenge A, exactly three strategy slides PDF | Complete: 3 pages; candidate name placeholder must be replaced |
+| Challenge A, exactly three strategy slides PDF | `slides.js` is the slide source. The named submission PDF is prepared separately. |
 | Audience, size, funnel, conversions, costs, capacity, base/stretch | Complete: slide 1 + ledger; addressable size/capacity assumptions |
 | Five ranked ideas, contribution, costs, owners, timing, testing, KPIs and trade-offs | Complete: slide 2 + strategy notes |
 | Risks, leading signals, thresholds, adaptation, dashboard + AI | Complete: slide 3 + rules; human causal/operations checks |
 | Measure funnel, KPIs, budgets, forecasts, targets/actual | Performance, 2025 baseline and Campaigns views use sourced aggregates and editable campaign results |
 | Diagnose campaigns, bottlenecks, performance changes | Completion proxy, decision thresholds, historical channel and monthly tables, Chatbot |
-| Support resource decisions | Prototype: scale/change/stop gates, scenario controls, manual budget edits |
-| Manage campaigns, tasks, owners, deadlines; analytics updates | Prototype: CRUD create/edit, status, recompute; browser-local persistence (storage writes tested, real reload to verify) |
+| Support resource decisions | Editable decision thresholds, scenario calculations, and confirmed budget transfers |
+| Manage campaigns, tasks, owners, deadlines; analytics updates | Weekly pace, campaign and task edits, overdue tracking, and browser reload persistence |
 | Embedded AI understands current metrics, goals, budgets and tasks | Offline analysis uses live application records, and model-backed mode uses the same data with a configured provider key |
 | Analyze, recommend, connect to execution with confirmation | Prototype: live metrics, recommendations, confirmed task workflow tested in DOM |
 | Follow-up questions, uncertainty, changed data | Local supported intents tested; arbitrary unfamiliar questions limited; model mode not live-tested |

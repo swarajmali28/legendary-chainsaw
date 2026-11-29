@@ -4,6 +4,7 @@
 __pycache__
 *.py
 *.xlsx
+!Attendee Dataset.xlsx
 *.pptx
 *.pdf
 test_*

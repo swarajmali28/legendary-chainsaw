@@ -115,4 +115,49 @@ assert.match(M.analyst('Organic search', demo, D).answer, /Recommendation: Chang
 demo.campaigns[2].spend = null;
 assert.match(M.analyst('Organic search', demo, D).answer, /Recommendation: Insufficient data/);
 
+const operations = M.initial();
+const organicPilot = operations.campaigns[2];
+assert.equal(M.recommendation({...organicPilot, registrationFloor: 75}), 'Change');
+assert.equal(M.recommendation({...organicPilot, registrationFloor: 75, stopCprPercent: 110}), 'Stop');
+assert.equal(M.campaignFunnelSignal(organicPilot, D.baseline), 'Review starts → registrations');
+
+const entry = { week: '2026-11-23', reach: 100, starts: 40, registrations: 20, target: 25, spend: 700 };
+assert.throws(() => M.savePilotWeek(organicPilot, {...entry, week: '2026-11-22'}), /Monday/);
+const recorded = M.savePilotWeek(organicPilot, entry);
+operations.campaigns[2] = M.savePilotWeek(recorded, {...entry, registrations: 22});
+assert.equal(M.pilotPace(operations.campaigns[2]).weeks.length, 1);
+assert.equal(M.pilotPace(operations.campaigns[2]).pace, .88);
+assert.match(M.analyst('What is the weekly pace for Organic search?', operations, D).answer, /88% of target/);
+
+const task = operations.tasks[0];
+assert.equal(M.taskDeadline(task, ''), '');
+assert.equal(M.taskDeadline(task, '2026-12-14'), '2026-10-19');
+assert.equal(M.taskStatus(task, '2026-12-14', new Date(2026, 10, 1)).overdue, true);
+assert.equal(M.taskStatus({...task, status: 'Done'}, '2026-12-14', new Date(2026, 10, 1)).overdue, false);
+assert.equal(M.calendarDate('2026-02-30'), '');
+
+const proposalStop = M.analyst('Mark Organic search as Stopped', operations, D);
+assert.equal(operations.campaigns[2].status, 'Pilot');
+assert.equal(M.budgetTransfer(operations, 'P3', 'P2', 630).error.includes('stopped campaign'), true);
+const stoppedCampaign = M.campaignStatusChange(operations, proposalStop.action);
+assert.equal(stoppedCampaign.campaigns[2].status, 'Stopped');
+assert.match(M.campaignStatusChange({...operations, campaigns: state.campaigns}, proposalStop.action).error, /does not support/);
+const transfer = M.budgetTransfer(stoppedCampaign, 'P3', 'P2', 630);
+assert.equal(transfer.registrations, 10);
+assert.equal(transfer.next.campaigns[2].spend, 3500);
+assert.equal(transfer.next.campaigns[2].budget, 18120);
+assert.equal(transfer.next.campaigns[1].plan, 492);
+assert.equal(M.summary(transfer.next).planned, M.summary(operations).planned);
+assert.ok(M.budgetTransfer({...stoppedCampaign, capacity: 2800}, 'P3', 'P2', 630).error);
+const maximum = M.budgetTransfer(stoppedCampaign, 'P3', 'P2', 100000).max;
+assert.ok(M.budgetTransfer(stoppedCampaign, 'P3', 'P2', maximum).forecast <= stoppedCampaign.capacity);
+
+assert.match(M.analyst('What is the average CPR?', operations, D).answer, /Blended campaign CPR/);
+assert.match(M.analyst('Where is the funnel stage bottleneck?', operations, D).answer, /Organic search at 38%/);
+assert.match(M.analyst('How should we manage the budget?', operations, D).answer, /Approved budget/);
+assert.match(M.analyst('What is the percentage of show-up?', operations, D).answer, /68.75% assumed show-up/);
+assert.match(M.analyst('What if show-up drops to 65%?', operations, D).answer, /65% assumed show-up/);
+assert.match(M.analyst('What if show-up drops to -5%?', operations, D).answer, /rate from 0% to 100%/);
+assert.match(M.analyst('How many attended because of rain?', operations, D).answer, /Insufficient evidence/);
+
 console.log('PASS: source reconciliation, live funnel and forecasts, decision gates, campaign edits, migration, and chatbot diagnosis, follow-ups, task proposals and uncertainty.');

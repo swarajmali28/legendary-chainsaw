@@ -259,6 +259,20 @@
         background: var(--danger-surface)
     }
 
+    .overdue td {
+        background: var(--danger-surface)
+    }
+
+    .chat-sources {
+        display: block;
+        margin-top: 8px
+    }
+
+    td details p {
+        max-width: 40ch;
+        white-space: normal
+    }
+
     .Scale {
         color: var(--accent-text);
         background: var(--accent-surface)
@@ -402,7 +416,7 @@
 <dialog id="editor" aria-labelledby="editTitle">
     <form id="editform">
         <h2 id="editTitle"></h2>
-        <div id="editfields" class="fields"></div><button type="submit">Save</button> <button type="button"
+        <div id="editfields" class="fields"></div><div id="edit-feedback" role="status" hidden></div><button type="submit" id="save-edit">Save</button> <button type="button"
             class="secondary" id="cancel-edit">Cancel</button>
     </form>
 </dialog>
@@ -436,15 +450,21 @@
         'Where is the biggest registration bottleneck?',
         'What should we do about it?',
         'Create a task for it',
-        'Do we know what caused the drop-off?'
+        'Do we know what caused the drop-off?',
+        'What if show-up drops to 65%?'
     ];
     let state = M.initial();
     let tab = 'overview';
     let campaignFilter = 'All';
+    let taskFilter = '';
+    let pilotLogOpen = false;
+    let scenarioOpen = false;
+    let budgetNotice = '';
     let chatMode = 'auto';
     let messages = [];
     let lastQuestion = '';
     let pending = null;
+    let pendingStatus = null;
     let thinking = false;
     let chatGeneration = 0;
 
@@ -471,10 +491,13 @@
     }
 
     const metric = (label, value, detail = '') => `<div class="metric"><small>${label}</small><b>${value}</b>${detail ? `<small>${detail}</small>` : ''}</div>`;
-    const table = (headers, rows) => `<table><thead><tr>${headers.map(label => `<th scope="col">${label}</th>`).join('')}</tr></thead>
-        <tbody>${rows.map(row => `<tr>${row.map(value => `<td>${value}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    const table = (headers, rows, rowClasses = []) => `<table><thead><tr>${headers.map(label => `<th scope="col">${label}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map((row, i) => `<tr${rowClasses[i] ? ` class="${esc(rowClasses[i])}"` : ''}>${row.map(value => `<td>${value}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
     const tag = label => `<span class="pill ${esc(label)}">${esc(label)}</span>`;
-    const openTask = task => !['Done', 'Archived'].includes(task.status);
+
+    function taskDueLabel(task) {
+        return M.taskDeadline(task, state.eventDate) || task.due || 'Unscheduled';
+    }
 
     function renderOverview(v, z) {
         const context = M.decisionContext(z);
@@ -484,7 +507,8 @@
             .map(c => ({ campaign: c, label: M.recommendation(c, context) }))
             .filter(item => ['Scale', 'Change', 'Stop'].includes(item.label))
             .sort((a, b) => ['Stop', 'Scale', 'Change'].indexOf(a.label) - ['Stop', 'Scale', 'Change'].indexOf(b.label));
-        const tasks = state.tasks.filter(openTask);
+        const tasks = state.tasks.filter(task => M.taskStatus(task, state.eventDate).open)
+            .sort((a, b) => Number(M.taskStatus(b, state.eventDate).overdue) - Number(M.taskStatus(a, state.eventDate).overdue));
         const critical = M.alerts(state, z).filter(item => item.level === 'critical');
         const forecast = Math.round(z.performance.forecastAttendees);
         const target = Math.round(state.target);
@@ -520,7 +544,7 @@
                 </section>
                 <section class="panel">
                     <h2>Next actions</h2>
-                    ${tasks.length ? `<ul class="action-list">${tasks.slice(0, 3).map(task => `<li><b>${esc(task.title)}</b><p class="muted">${esc(task.owner)} · Due ${esc(task.due)}</p></li>`).join('')}</ul>`
+                    ${tasks.length ? `<ul class="action-list">${tasks.slice(0, 3).map(task => `<li>${M.taskStatus(task, state.eventDate).overdue ? '<span class="pill Stop">Overdue</span> ' : ''}<b>${esc(task.title)}</b><p class="muted">${esc(task.owner)} · Due ${esc(taskDueLabel(task))}</p></li>`).join('')}</ul>`
                         : '<p class="muted">No open tasks.</p>'}
                     <div class="actions"><button type="button" class="secondary" data-tab="tasks">View tasks</button></div>
                 </section>
@@ -544,7 +568,7 @@
 
     function renderPerformance(v, z) {
         const b = D.baseline;
-        const funnelRows = M.funnel(b, z);
+        const funnelRows = M.funnel(b, z, state);
         const diagnosis = M.bottleneck(state, z);
         const alerts = M.alerts(state, z);
         const budgetByCampaign = state.campaigns.map(c => [
@@ -564,11 +588,13 @@
                 </section>
             </div>
             <section class="panel"><h2>Growth funnel</h2>
-                ${table(['Stage', '2025 actual', '2025 rate', '2026 campaign results', '2026 rate'], funnelRows.map(row => [
-                    row.stage, count(row.historical), row.historicalRate == null ? '—' : `${percent(row.historicalRate)} <small>${row.rateLabel}</small>`,
-                    count(row.pilot), row.pilotRate == null ? '—' : `${percent(row.pilotRate)} <small>${row.rateLabel}</small>`
+                ${table(['Stage', '2025 actual', '2026 incremental pilot', '2026 event plan'], funnelRows.filter(row => ['Reported reach', 'Registration starts', 'Registrations', 'Verified attendees'].includes(row.stage)).map(row => [
+                    row.stage, `${count(row.historical)}${row.historicalRate == null ? '' : `<br><small>${percent(row.historicalRate)} ${row.rateLabel}</small>`}`,
+                    `${count(row.pilot)}${row.pilotRate == null ? '' : `<br><small>${percent(row.pilotRate)} ${row.pilotRateLabel || row.rateLabel}</small>`}`,
+                    `${count(row.plan)}${row.planRate == null ? '' : `<br><small>${percent(row.planRate)} assumed show-up</small>`}`
                 ]))}
-                <p class="muted">The 2025 workbook is synthetic source data. The 2026 column shows incremental campaign results entered in the simulation. Reported reach is non-unique. Activity and registration counts can have different counting rules, so their ratios are diagnostic proxies. Registered show-up uses matched check-ins and excludes ${f(b.unattributed)} unregistered attendees. A dash means the rate or count is unavailable.</p>
+                <p class="muted">2025 figures come from the synthetic workbook. Pilot results cover incremental campaigns, while the event plan includes retained registrations. Reported reach is non-unique. Activity ratios are aggregate proxies. 2025 registered show-up uses matched check-ins and excludes ${f(b.unattributed)} unregistered attendees. Dashes indicate unavailable data.</p>
+                <details><summary>Other acquisition measures</summary>${table(['Stage', '2025 count', '2025 rate'], funnelRows.filter(row => ['Impressions', 'Clicks', 'Landing page sessions'].includes(row.stage)).map(row => [row.stage, f(row.historical), row.historicalRate == null ? '—' : `${percent(row.historicalRate)} ${row.rateLabel}`]))}</details>
                 ${diagnosis ? `<p><b>${esc(diagnosis.campaign.name)}</b> recorded ${f(diagnosis.campaign.regs)} registrations from ${f(diagnosis.campaign.starts)} starts (${percent(diagnosis.completion)}). ${diagnosis.compared > 1 ? 'This is the lowest completion proxy among comparable finished acquisition pilots.' : 'Only one finished acquisition pilot has comparable data.'}</p>` : ''}
             </section>
             <section class="panel"><h2>Targets and cost efficiency</h2>
@@ -582,27 +608,33 @@
                 <p class="muted">The registration target covers active plans. Recorded incremental results can include historical contributions from paused or stopped pilots.</p>
             </section>
             <section class="panel"><h2>Budget and allocation</h2>
-                ${table(['Approved', 'Repeat allocation', 'Campaign allocations', 'Unallocated', 'Recorded campaign spend', 'Approved less recorded spend'], [[m(z.budget), m(state.baselineSpend), m(z.planned), m(z.unallocatedBudget), m(z.spent), m(z.budgetRemaining)]])}
-                <p class="muted">The repeat allocation is an assumption. Recorded spend excludes 2025 spend and missing campaign entries.${z.spendMissing ? ` Spend is missing for ${f(z.spendMissing)} campaign records.` : ''}</p>
-                ${table(['Campaign', 'Full allocation', 'Pilot allocation', 'Recorded spend', 'Allocation remaining', ''], budgetByCampaign)}
+                <p>${m(z.spent)} recorded campaign spend · ${m(z.unallocatedBudget)} unallocated</p>
+                <button type="button" data-transfer>Reallocate budget</button>
+                ${budgetNotice ? `<p role="status">${esc(budgetNotice)}</p>` : ''}
+                <details><summary>View allocation details</summary>
+                    <p class="muted">${m(z.budget)} approved, including ${m(state.baselineSpend)} assumed repeat allocation and ${m(z.planned)} campaign allocations. Recorded spend excludes 2025 and missing campaign entries.${z.spendMissing ? ` Spend is missing for ${f(z.spendMissing)} campaign records.` : ''}</p>
+                    ${table(['Campaign', 'Full allocation', 'Pilot allocation', 'Recorded spend', 'Allocation remaining', ''], budgetByCampaign)}
+                </details>
             </section>
-            <section class="panel"><h2>Scenario planner</h2>
+            <details class="panel" id="scenario-panel" ${scenarioOpen ? 'open' : ''}><summary><b>Scenario planner</b></summary>
                 <form id="scenario-form">
                     <div class="fields">${scenarioFields.map(([key, label]) => field(key, label, state[key], 'number', [], key === 'rate' ? 'max="1"' : '')).join('')}</div>
                     <p>Incremental registrations needed: <b>${count(z.incrementalRequired)}</b> · Estimated acquisition: <b>${cost(z.scenarioEstimatedAcquisition)}</b> · Estimated total: <b>${cost(z.scenarioEstimatedTotal)}</b></p>
                     <button>Apply assumptions</button> <button type="button" data-reset class="secondary">Reset demo</button>
                 </form>
-            </section>
+            </details>
             <details class="panel"><summary><b>Forecast methodology and limitations</b></summary>
                 <p>Plan forecast = retained baseline registrations + active campaign registration plans, multiplied by the assumed show-up rate, plus expected walk-ins. Capacity is the upper bound.</p>
                 <p>Complete pilots use their registration achievement to adjust the full plan. Immature pilots use their plan as a fallback. Stopped and paused pilots contribute registrations already acquired. Campaigns with no registration plan add no forecast volume.</p>
                 ${table(['Campaign', 'Projected incremental registrations', 'Evidence'], z.performance.contributions.map(c => [esc(c.name), f(c.registrations), esc(c.source)]))}
             </details>`;
+        $('scenario-panel').ontoggle = event => { scenarioOpen = event.currentTarget.open; };
         $('scenario-form').onsubmit = event => {
             event.preventDefault();
             const next = Object.fromEntries([...new FormData(event.currentTarget)].map(([key, value]) => [key, Number(value)]));
             if (Object.values(next).some(value => !Number.isFinite(value) || value < 0) || next.rate > 1) return;
             Object.assign(state, next);
+            scenarioOpen = true;
             save();
         };
     }
@@ -641,7 +673,7 @@
             <section class="panel"><h2>Source quality</h2>
                 ${table(['Workbook sheet', 'Rows', 'Duplicate IDs'], Object.entries(D.audit).map(([name, audit]) => [esc(name), f(audit.rows), f(audit.duplicate_ids)]))}
                 <p>Final snapshot 20 April 2025. Duplicate source IDs were removed.</p>
-                <p><a href="https://github.com/swarajmali28/legendary-chainsaw/blob/main/Attendee%20Dataset.xlsx">Original attendee workbook</a></p>
+                <p><a href="Attendee%20Dataset.xlsx" download>Original attendee workbook</a></p>
             </section>`;
     }
 
@@ -650,31 +682,45 @@
         const campaigns = state.campaigns.filter(c => campaignFilter === 'All' || c.status === campaignFilter);
         const rows = campaigns.map(c => {
             const measures = M.campaignMetrics(c);
+            const signal = M.campaignFunnelSignal(c, D.baseline);
             return [
-                `<b>${esc(c.name)}</b><br><small>${esc(c.channel)}</small>`,
-                `${esc(c.owner)}<br><small>${esc(c.start)} → ${esc(c.end)}</small>`,
-                `${esc(c.status)}<br><small>${esc(c.maturity)}</small>`,
-                `${esc(c.kpi)}<br><b>${count(measures.actual)} / ${count(measures.target)}</b>`,
-                `${f(c.reach)} → ${f(c.starts)} → ${f(c.regs)} → ${f(c.attendees)}<br><small>${percent(measures.completion)} registrations per start</small>`,
-                `${cost(c.spend)} / ${m(c.budget)}<br><small>${cost(measures.cpr)} CPR · ${cost(measures.cpa)} CPA</small>`,
-                `${tag(M.recommendation(c, context))}<br><small>${esc(M.decisionReason(c, context))}</small>`,
-                `<button type="button" class="secondary" data-campaign="${esc(c.id)}">Edit</button>`
+                `<b>${esc(c.name)}</b><br><small>${esc(c.owner)} · ${esc(c.status)}</small>`,
+                `<b>${count(measures.actual)} / ${count(measures.target)}</b> <small>${esc(c.kpi)}</small><br><small>${cost(measures.cpr)} CPR</small>`,
+                `${tag(M.recommendation(c, context))}${signal ? `<br><small>${esc(signal)}</small>` : ''}
+                    <details><summary>Evidence and thresholds</summary>
+                        <p>${esc(M.decisionReason(c, context))}</p><p>Early signal · ${esc(M.pilotSignal(c))}</p>
+                        <p>Reach ${f(c.reach)} → ${f(c.starts)} starts → ${f(c.regs)} registrations → ${f(c.attendees)} attendees.</p>
+                        <p>${percent(measures.completion)} registrations per start · ${cost(c.spend)} of ${m(c.budget)} · ${cost(measures.cpa)} CPA</p>
+                        <p>${esc(c.maturity)} · ${esc(c.start)} → ${esc(c.end)}</p>
+                    </details>`,
+                `<button type="button" class="secondary" data-campaign="${esc(c.id)}">Edit</button>
+                <button type="button" class="secondary" data-week="${esc(c.id)}">Log week</button>`
             ];
         });
+        const weekly = campaigns.flatMap(c => M.pilotPace(c).weeks.map(week => ({ c, week })))
+            .sort((a, b) => b.week.week.localeCompare(a.week.week));
         const updates = campaigns.flatMap(c => (c.measurementHistory || []).map(entry => ({ name: c.name, entry })))
             .sort((a, b) => b.entry.recordedAt.localeCompare(a.entry.recordedAt)).slice(0, 12);
         v.innerHTML = `<section class="panel"><h2>Campaign experiments</h2>
             <div class="fields">${field('campaign-filter', 'Filter by status', campaignFilter, 'select', ['All', ...campaignStatuses])}</div>
             <button type="button" data-campaign="">+ New campaign</button>
-            <p class="muted">Funnel order: reported reach, registration starts, net registrations, verified incremental attendees. Edit a campaign to update its pilot results, status, or allocation.</p>
-            ${rows.length ? table(['Campaign', 'Owner / timeline', 'Status', 'Pilot KPI vs target', 'Campaign funnel', 'Spend / allocation', 'Recommendation and evidence', ''], rows)
+            <p class="muted">Open the evidence for a campaign to see its funnel and how close it is to its thresholds.</p>
+            ${rows.length ? table(['Campaign', 'Pilot result / target', 'Recommendation', ''], rows)
                 : '<p>No campaigns match this status.</p>'}</section>
-            <section class="panel"><h2>Recent measurement edits</h2>
+            <details class="panel" id="pilot-log" ${pilotLogOpen ? 'open' : ''}><summary><b>Weekly pilot log</b></summary>
+                ${weekly.length ? table(['Week of', 'Campaign', 'Registrations / target', 'Reach → starts', 'Spend', ''], weekly.map(({ c, week }) => [
+                    esc(week.week), esc(c.name), `${f(week.registrations)} / ${f(week.target)} · ${percent(M.ratio(week.registrations, week.target))}`,
+                    `${f(week.reach)} → ${f(week.starts)}`, m(week.spend), `<button type="button" class="secondary" data-week="${esc(c.id)}" data-week-date="${esc(week.week)}">Edit week</button>`
+                ])) : '<p>Choose Log week on a campaign to record a weekly result.</p>'}
+                <p class="muted">Weekly observations track pace against weekly targets. Campaign total results are edited separately.</p>
+            </details>
+            <details class="panel"><summary><b>Recent measurement edits</b></summary>
                 ${updates.length ? table(['Recorded (UTC)', 'Campaign', 'Measurements'], updates.map(({name, entry}) => [
                     esc(entry.recordedAt.slice(0, 16).replace('T', ' ')), esc(name), esc(M.measurementChanges(entry))
                 ])) : '<p>No measurement edits recorded for this selection.</p>'}
                 <p class="muted">Timestamps show when the simulation was edited. Establishing a performance trend requires dated observations.</p>
-            </section>`;
+            </details>`;
+        $('pilot-log').ontoggle = event => { pilotLogOpen = event.currentTarget.open; };
         v.querySelector('[name="campaign-filter"]').onchange = event => {
             campaignFilter = event.target.value;
             render();
@@ -683,14 +729,53 @@
     }
 
     function renderTasks(v) {
-        const rows = state.tasks.map(task => [
+        const tasks = state.tasks.map(task => ({ task, ...M.taskStatus(task, state.eventDate) }));
+        const filtered = tasks.filter(item => !taskFilter || item.task.campaign === taskFilter)
+            .sort((a, b) => Number(b.overdue) - Number(a.overdue));
+        const rows = filtered.map(({ task, due, overdue }) => [
             esc(task.title), esc(state.campaigns.find(c => c.id === task.campaign)?.name || task.campaign),
-            esc(task.owner), esc(task.due), esc(task.status),
+            esc(task.owner), `${esc(due || task.due || 'Unscheduled')}${!due && task.due ? ' <small>Set event date</small>' : ''}`,
+            overdue ? tag('Overdue') : esc(task.status),
             `<button type="button" class="secondary" data-task="${esc(task.id)}">Edit</button>`
         ]);
+        const campaignOptions = state.campaigns.map(c => {
+            const records = tasks.filter(item => item.task.campaign === c.id);
+            return [c.id, `${c.name} · ${records.filter(item => item.open).length} open, ${records.filter(item => item.overdue).length} overdue`];
+        });
         v.innerHTML = `<section class="panel"><h2>Tasks</h2>
+            <p><b>${filtered.filter(item => item.open).length} open</b> · <b>${filtered.filter(item => item.overdue).length} overdue</b></p>
+            <div class="fields">${field('task-filter', 'Campaign', taskFilter, 'select', [['', 'All campaigns'], ...campaignOptions])}</div>
             <button type="button" data-task="">+ New task</button>
-            ${rows.length ? table(['Action', 'Campaign', 'Owner', 'Deadline', 'Status', ''], rows) : '<p>No tasks yet.</p>'}</section>`;
+            ${rows.length ? table(['Action', 'Campaign', 'Owner', 'Deadline', 'Status', ''], rows, filtered.map(item => item.overdue ? 'overdue' : '')) : '<p>No tasks for this selection.</p>'}</section>
+            <details class="panel"><summary><b>Event date for relative deadlines</b></summary>
+                <p class="muted">Set a planning date to resolve deadlines like T-8 weeks. Calendar deadlines stay fixed.</p>
+                <form id="event-date-form"><div class="fields"><label>Event date<input type="date" name="eventDate" value="${esc(state.eventDate)}"></label></div>
+                    <button type="submit">Save event date</button></form>
+            </details>`;
+        v.querySelector('[name="task-filter"]').onchange = event => {
+            taskFilter = event.target.value;
+            render();
+            v.querySelector('[name="task-filter"]').focus();
+        };
+        $('event-date-form').onsubmit = event => {
+            event.preventDefault();
+            state.eventDate = M.calendarDate(new FormData(event.currentTarget).get('eventDate'));
+            save();
+        };
+    }
+
+    const chatSources = {
+        workbook: 'Evidence · 2025 workbook', campaigns: 'Evidence · simulated pilot records',
+        pilotWeeks: 'Evidence · weekly pilot log', tasks: 'Evidence · task records', scenario: 'Assumptions · scenario settings'
+    };
+
+    function chatMessage(item) {
+        if (item.role === 'user') return `<div class="msg me">${esc(item.text)}</div>`;
+        const text = esc(item.text).replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+            .replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/^[-*] /gm, '• ');
+        const evidence = (Array.isArray(item.sources) ? item.sources : []).map(source => chatSources[source]).filter(label => typeof label === 'string');
+        const metadata = [item.mode, ...new Set(evidence)].filter(Boolean).join(' · ');
+        return `<div class="msg">${text}${metadata ? `<small class="chat-sources">${esc(metadata)}</small>` : ''}</div>`;
     }
 
     function renderChatbot(v) {
@@ -699,14 +784,18 @@
             <p>Ask about current campaigns, the forecast, or the 2025 workbook.</p>
             <div class="fields"><label>Chatbot mode<select id="mode" ${thinking ? 'disabled' : ''}><option value="auto">Model when available</option><option value="local">Offline analysis</option></select></label></div>
             <div class="actions" aria-label="Suggested questions">${chatPrompts.map(prompt => `<button type="button" class="secondary" data-question="${esc(prompt)}" ${thinking ? 'disabled' : ''}>${esc(prompt)}</button>`).join('')}</div>
-            <div id="chat" role="log" aria-label="Conversation">${messages.map(item => `<div class="msg ${item.role === 'user' ? 'me' : ''}">${esc(item.text)}</div>`).join('')}</div>
+            <div id="chat" role="log" aria-label="Conversation">${messages.map(chatMessage).join('')}</div>
             ${thinking ? '<div class="thinking" role="status">Thinking<span class="thinking-dots">...</span></div>' : ''}
             <form id="askForm">
                 <div class="fields"><label>Ask a question<input id="question" required maxlength="3000" ${thinking ? 'disabled' : ''}></label></div>
                 <button ${thinking ? 'disabled' : ''}>Send</button>
             </form>
+            ${pendingStatus ? `<section class="note" aria-label="Proposed status change"><h3>Proposed status change</h3>
+                <p>${esc(pendingStatus.name)} · ${esc(pendingStatus.from)} → ${esc(pendingStatus.to)}</p>
+                <div class="actions"><button type="button" data-confirm-status ${thinking ? 'disabled' : ''}>Confirm status change</button>
+                    <button type="button" class="secondary" data-dismiss-task ${thinking ? 'disabled' : ''}>Dismiss</button></div></section>` : ''}
             ${pending ? `<section class="note" aria-label="Proposed task"><h3>Proposed task</h3><p><b>${esc(pending.title)}</b></p>
-                <p>${esc(campaignName)} · ${esc(pending.owner)} · Due ${esc(pending.due)}</p>
+                <p>${esc(campaignName)} · ${esc(pending.owner)} · Due ${esc(taskDueLabel(pending))}</p>
                 <div class="actions"><button type="button" data-confirm-task ${thinking ? 'disabled' : ''}>Confirm and save task</button>
                     <button type="button" class="secondary" data-dismiss-task ${thinking ? 'disabled' : ''}>Dismiss</button></div></section>` : ''}
         </section>`;
@@ -726,7 +815,8 @@
         const offline = M.analyst(question, state, D, lastQuestion);
         messages.push({ role: 'user', text: question });
         let result = offline;
-        if (chatMode === 'auto') {
+        let mode = 'Offline analysis';
+        if (chatMode === 'auto' && !offline.useLocal) {
             const summary = M.summary(state);
             const context = M.decisionContext(summary);
             thinking = true;
@@ -737,11 +827,13 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         question, state, summary, history: messages.slice(-21, -1),
-                        funnel: M.funnel(D.baseline, summary), bottleneck: M.bottleneck(state, summary),
+                        funnel: M.funnel(D.baseline, summary, state), bottleneck: M.bottleneck(state, summary),
                         decisions: state.campaigns.map(campaign => ({
                             id: campaign.id,
                             recommendation: M.recommendation(campaign, context),
                             reason: M.decisionReason(campaign, context),
+                            early_signal: M.pilotSignal(campaign),
+                            funnel_signal: M.campaignFunnelSignal(campaign, D.baseline),
                             metrics: M.campaignMetrics(campaign)
                         }))
                     }),
@@ -751,6 +843,7 @@
                 const answer = await response.json();
                 if (typeof answer.answer !== 'string' || !answer.answer.trim()) throw new Error('No answer');
                 result = answer;
+                mode = 'Model-backed analysis';
             } catch {
                 result = { ...offline, answer: `Model unavailable. Using offline analysis.\n\n${offline.answer}` };
             }
@@ -758,11 +851,17 @@
         if (generation !== chatGeneration) return;
         thinking = false;
         lastQuestion = offline.context;
-        if (result.task) pending = result.task;
-        messages.push({ role: 'assistant', text: result.answer });
+        if (offline.action) {
+            pending = null;
+            pendingStatus = offline.action;
+        } else if (result.task) {
+            pendingStatus = null;
+            pending = result.task;
+        }
+        messages.push({ role: 'assistant', text: result.answer, mode, sources: result.sources });
         if (tab === 'chatbot') {
             render();
-            const focusTarget = pending ? view.querySelector('[data-confirm-task]') : $('question');
+            const focusTarget = view.querySelector('[data-confirm-task], [data-confirm-status]') || $('question');
             focusTarget.focus();
         }
     }
@@ -774,6 +873,19 @@
             const [id, title] = Array.isArray(option) ? option : [option, option];
             return `<option value="${esc(id)}" ${id === value ? 'selected' : ''}>${esc(title)}</option>`;
         }).join('')}</select>` : `<input name="${esc(key)}" type="${type}" value="${esc(value)}" ${numeric} ${required} ${extra}>`}</label>`;
+    }
+
+    function editorFeedback(message = '', warning = false) {
+        const feedback = $('edit-feedback');
+        feedback.textContent = message;
+        feedback.hidden = !message;
+        feedback.className = warning ? 'alert warning' : 'note';
+    }
+
+    function showEditor(label = 'Save') {
+        $('save-edit').textContent = label;
+        editorFeedback();
+        editor.showModal();
     }
 
     function editCampaign(id) {
@@ -788,44 +900,124 @@
         const numbers = [['goal', 'Pilot target'], ['limit', 'CPR ceiling (INR)'], ['budget', 'Full incremental budget'],
             ['pilot', 'Pilot allocation'], ['plan', 'Full incremental registrations'], ['reach', 'Reported reach'], ['starts', 'Registration starts'],
             ['regs', 'Pilot net registrations'], ['spend', 'Recorded spend (leave blank if unknown)'],
-            ['attendees', 'Verified incremental attendees'], ['guard', 'Guardrail actual'], ['guardLimit', 'Guardrail limit'], ['lift', 'Show-up lift (pp)']];
+            ['attendees', 'Verified incremental attendees'], ['guard', 'Guardrail actual'], ['guardLimit', 'Guardrail limit'], ['lift', 'Show-up lift (pp)'],
+            ['registrationFloor', 'Stop below this % of registration target'], ['stopCprPercent', 'Stop above this % of CPR ceiling']];
+        const thresholds = M.decisionThresholds(c);
         $('editTitle').textContent = id ? 'Edit campaign' : 'New campaign';
         $('editfields').innerHTML = textFields.map(([key, label]) => field(key, label, c[key])).join('')
             + field('status', 'Status', c.status, 'select', campaignStatuses)
             + field('maturity', 'Pilot maturity', c.maturity, 'select', ['Not started', 'In Progress', 'Complete'])
             + field('kpi', 'Pilot KPI', c.kpi, 'select', ['Registrations', 'Show-up lift (pp)'])
-            + numbers.map(([key, label]) => field(key, label, c[key], 'number')).join('');
+            + numbers.map(([key, label]) => field(key, label, c[key] ?? thresholds[key], 'number', [], key === 'registrationFloor' ? 'max="100"' : '')).join('');
         $('editform').onsubmit = event => {
             event.preventDefault();
             const updated = { ...c, ...Object.fromEntries(new FormData(event.currentTarget)) };
             for (const [key] of numbers) updated[key] = updated[key] === '' ? null : Number(updated[key]);
+            if (updated.stopCprPercent < 100) {
+                editorFeedback('The stop CPR threshold must be at least 100% of the scale ceiling.', true);
+                return;
+            }
             if (id) state.campaigns = state.campaigns.map(item => item.id === id ? M.recordCampaignUpdate(item, updated) : item);
             else state.campaigns.push(updated);
             editor.close();
             save();
         };
-        editor.showModal();
+        showEditor();
     }
 
     function editTask(id) {
         const task = state.tasks.find(item => item.id === id) || {
-            id: 'T' + Date.now(), campaign: state.campaigns[0]?.id || '', title: '', owner: '', due: 'T-8 weeks', status: 'Open'
+            id: 'T' + Date.now(), campaign: taskFilter || state.campaigns[0]?.id || '', title: '', owner: '', due: '', status: 'Open'
         };
+        const relative = task.due && !M.calendarDate(task.due);
         const campaignOptions = state.campaigns.map(c => [c.id, c.name]);
         if (task.campaign && !campaignOptions.some(([id]) => id === task.campaign)) campaignOptions.push([task.campaign, task.campaign]);
         $('editTitle').textContent = id ? 'Edit task' : 'New task';
         $('editfields').innerHTML = field('title', 'Action', task.title) + field('owner', 'Owner', task.owner)
-            + field('due', 'Deadline', task.due) + field('campaign', 'Campaign', task.campaign, 'select', campaignOptions)
+            + `<label>Deadline<input type="date" name="due" value="${esc(M.calendarDate(task.due))}" ${relative ? '' : 'required'}>${relative ? `<small>Current deadline: ${esc(task.due)}. Choose a date to override it.</small>` : ''}</label>`
+            + field('campaign', 'Campaign', task.campaign, 'select', campaignOptions)
             + field('status', 'Status', task.status, 'select', taskStatuses);
         $('editform').onsubmit = event => {
             event.preventDefault();
             const updated = { ...task, ...Object.fromEntries(new FormData(event.currentTarget)) };
+            updated.due = M.calendarDate(updated.due) || task.due;
             if (id) state.tasks = state.tasks.map(item => item.id === id ? updated : item);
             else state.tasks.push(updated);
             editor.close();
             save();
         };
-        editor.showModal();
+        showEditor();
+    }
+
+    function editPilotWeek(id, date) {
+        const campaign = state.campaigns.find(c => c.id === id);
+        if (!campaign) return;
+        const entry = (campaign.pilotWeeks || []).find(week => week.week === date) || {};
+        const fields = [['reach', 'Reported reach'], ['starts', 'Registration starts'], ['registrations', 'Net registrations'],
+            ['target', 'Weekly registration target'], ['spend', 'Weekly spend (INR)']];
+        $('editTitle').textContent = `Log week · ${campaign.name}`;
+        const weekField = date ? `<p>Week of ${esc(date)}</p>` : field('week', 'Week starting Monday', '', 'date');
+        $('editfields').innerHTML = weekField + fields.map(([key, label]) => field(key, label, entry[key], 'number')).join('');
+        $('editform').onsubmit = event => {
+            event.preventDefault();
+            const values = new FormData(event.currentTarget);
+            const result = { week: date || values.get('week') };
+            for (const [key] of fields) result[key] = Number(values.get(key));
+            try {
+                const updated = M.savePilotWeek(campaign, result);
+                state.campaigns = state.campaigns.map(c => c.id === id ? updated : c);
+            } catch (error) {
+                editorFeedback(error.message, true);
+                return;
+            }
+            pilotLogOpen = true;
+            editor.close();
+            save();
+        };
+        showEditor();
+    }
+
+    function editTransfer() {
+        const context = M.decisionContext(M.summary(state));
+        const donors = state.campaigns.filter(c => c.status === 'Stopped' && c.spend != null && c.budget > c.spend);
+        const recipients = state.campaigns.filter(c => c.kpi === 'Registrations' && M.recommendation(c, context) === 'Scale');
+        const choices = campaigns => campaigns.map(c => [c.id, c.name]);
+        $('editTitle').textContent = 'Reallocate budget';
+        $('editfields').innerHTML = field('from', 'From stopped campaign', donors[0]?.id, 'select', choices(donors))
+            + field('to', 'To campaign eligible to scale', recipients[0]?.id, 'select', choices(recipients))
+            + field('amount', 'Transfer amount (whole INR)', '', 'number');
+        let previewed = null;
+        const form = $('editform');
+        form.oninput = () => {
+            previewed = null;
+            $('save-edit').textContent = 'Preview transfer';
+            editorFeedback();
+        };
+        form.onsubmit = event => {
+            event.preventDefault();
+            const { from, to, amount } = Object.fromEntries(new FormData(form));
+            const result = M.budgetTransfer(state, from, to, Number(amount));
+            if (result.error) {
+                previewed = null;
+                $('save-edit').textContent = 'Preview transfer';
+                editorFeedback(result.error, true);
+                return;
+            }
+            const { donor, recipient, registrations, cpr, forecast } = result;
+            const preview = `${donor.name}: ${m(donor.budget)} → ${m(donor.budget - result.amount)}. ${recipient.name}: ${m(recipient.budget)} → ${m(recipient.budget + result.amount)}. Estimated ${f(registrations)} extra planned registrations at ${m(cpr)} observed CPR. Updated attendance forecast: ${f(Math.round(forecast))}.`;
+            if (previewed !== preview) {
+                previewed = preview;
+                $('save-edit').textContent = 'Confirm transfer';
+                editorFeedback(preview);
+                return;
+            }
+            state = result.next;
+            budgetNotice = `Transferred ${m(result.amount)} from ${donor.name} to ${recipient.name}.`;
+            editor.close();
+            save();
+        };
+        showEditor('Preview transfer');
+        if (!donors.length || !recipients.length) editorFeedback('Mark the donor campaign Stopped and verify that another acquisition campaign qualifies to scale.');
     }
 
     function confirmTask() {
@@ -841,6 +1033,20 @@
         pending = null;
         messages.push({ role: 'assistant', text: 'Task saved in Tasks.' });
         save();
+        $('question').focus();
+    }
+
+    function confirmStatus() {
+        if (!pendingStatus || thinking) return;
+        const result = M.campaignStatusChange(state, pendingStatus);
+        const message = result.error || `${pendingStatus.name} moved to ${pendingStatus.to}.`;
+        pendingStatus = null;
+        messages.push({ role: 'assistant', text: message });
+        if (result.error) render();
+        else {
+            state = result;
+            save();
+        }
         $('question').focus();
     }
 
@@ -869,6 +1075,7 @@
     }
 
     $('cancel-edit').onclick = () => editor.close();
+    editor.addEventListener('close', () => { $('editform').oninput = null; });
     nav.forEach(button => { button.onclick = () => selectTab(button.dataset.tab); });
     view.onclick = event => {
         const button = event.target.closest('button');
@@ -876,13 +1083,17 @@
         const data = button.dataset;
         if (data.tab) selectTab(data.tab, true);
         else if (data.campaign !== undefined) editCampaign(data.campaign);
+        else if (data.week) editPilotWeek(data.week, data.weekDate);
+        else if (data.transfer !== undefined) editTransfer();
         else if (data.task !== undefined) editTask(data.task);
         else if (data.question) {
             if (tab !== 'chatbot') selectTab('chatbot', true);
             askQuestion(data.question);
         } else if (data.confirmTask !== undefined) confirmTask();
+        else if (data.confirmStatus !== undefined) confirmStatus();
         else if (data.dismissTask !== undefined) {
             pending = null;
+            pendingStatus = null;
             render();
             $('question').focus();
         } else if (data.reset !== undefined && confirm('Reset all local demo changes?')) {
@@ -891,7 +1102,10 @@
             messages = [];
             lastQuestion = '';
             pending = null;
+            pendingStatus = null;
             thinking = false;
+            budgetNotice = '';
+            taskFilter = '';
             save();
         }
     };
