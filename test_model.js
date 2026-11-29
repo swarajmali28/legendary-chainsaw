@@ -86,4 +86,33 @@ assert.match(M.analyst('2025 Student Referrals CPA', state, D).answer, /69.09/);
 assert.match(M.analyst('student age', state, D).answer, /Insufficient evidence/);
 assert.equal(M.analyst('Create task for Organic Search', state, D).task.campaign, 'P3');
 
-console.log('PASS: historical reconciliation, plan/performance forecasts, scenario edges, campaign maturity, missing spend, capacity/budget alerts, migration, and existing analyst regressions.');
+const demo = M.initial();
+const funnel = M.funnel(D.baseline, M.summary(demo));
+assert.equal(funnel.find(row => row.stage === 'Impressions').pilot, null);
+assert.equal(funnel.find(row => row.stage === 'Registrations').pilotRate, 253 / 500);
+const verified = funnel.find(row => row.stage === 'Verified attendees');
+assert.equal(verified.historical, 2050);
+assert.equal(verified.historicalRate, .6875);
+assert.equal(verified.pilotRate, undefined);
+
+const diagnosis = M.analyst('Where is the biggest registration bottleneck?', demo, D);
+assert.match(diagnosis.answer, /Organic search at 38%/);
+assert.match(M.analyst('What should we do about it?', demo, D, diagnosis.context).answer, /Recommendation: Stop/);
+const proposal = M.analyst('Create a task for it', demo, D, diagnosis.context);
+assert.equal(proposal.task.campaign, 'P3');
+assert.equal(proposal.task.owner, 'Web lead');
+assert.equal(demo.tasks.length, 1);
+assert.match(M.analyst('Do we know what caused the drop-off?', demo, D, diagnosis.context).answer, /Insufficient evidence/);
+assert.match(M.analyst('Show 2026 pilot trends', demo, D).answer, /no dated 2026 measurement updates/);
+
+demo.campaigns[2] = M.recordCampaignUpdate(demo.campaigns[2], {...demo.campaigns[2], regs: 55}, '2026-11-29T00:00:00.000Z');
+assert.match(M.analyst('What changed for Organic search?', demo, D).answer, /Net registrations 38 → 55/);
+assert.equal(M.migrate(demo).campaigns[2].measurementHistory.length, 1);
+assert.equal(M.bottleneck(demo).campaign.id, 'P1');
+assert.match(M.analyst('Organic search', demo, D).answer, /Recommendation: Scale/);
+demo.campaigns[2].budget = demo.campaigns[2].spend;
+assert.match(M.analyst('Organic search', demo, D).answer, /Recommendation: Change.*campaign allocation is spent/);
+demo.campaigns[2].spend = null;
+assert.match(M.analyst('Organic search', demo, D).answer, /Recommendation: Insufficient data/);
+
+console.log('PASS: source reconciliation, live funnel and forecasts, decision gates, campaign edits, migration, and chatbot diagnosis, follow-ups, task proposals and uncertainty.');

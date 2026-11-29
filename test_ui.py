@@ -1,11 +1,21 @@
-from playwright.sync_api import sync_playwright
-from pathlib import Path
-root=Path(__file__).parent
-html=(root/'index.html').read_text().replace('<script src="data.js"></script>', '<script>'+ (root/'data.js').read_text()+'</script>').replace('<script src="model.js"></script>','<script>'+(root/'model.js').read_text()+'</script>')
-# DOM-only smoke test, no navigation; test double for localStorage because about:blank has no storage origin.
-html=html.replace('<script>\nconst M=', '<script>Object.defineProperty(window,"localStorage",{value:{store:{},getItem(k){return this.store[k]||null},setItem(k,v){this.store[k]=v}}});</script><script>\nconst M=')
-with sync_playwright() as p:
- b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox']);page=b.new_page(viewport={'width':1440,'height':1000});errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.set_content(html);page.get_by_text('3,000',exact=True).first.wait_for(timeout=5000);page.screenshot(path=str(root/'dashboard.png'),full_page=True)
- page.get_by_role('button',name='Campaigns',exact=True).click();row=page.locator('tr').filter(has_text='Organic search');assert 'Stop' in row.inner_text();row.get_by_role('button',name='Edit').click();page.locator('input[name=regs]').fill('55');page.get_by_role('button',name='Save',exact=True).click();assert 'Scale' in page.locator('tr').filter(has_text='Organic search').inner_text();assert '55' in page.evaluate('localStorage.getItem("campusfest-v1")')
- page.get_by_role('button',name='Growth analyst').click();page.locator('#question').fill('Create task for Organic Search');page.get_by_role('button',name='Ask analyst').click();page.get_by_role('button',name='Confirm and save task').click();page.get_by_role('button',name='Tasks',exact=True).click();assert 'Scale Organic search' in page.locator('#view').inner_text();page.get_by_role('button',name='2025 baseline').click();assert '2,050' in page.locator('#view').inner_text();assert not errors, errors
- print('PASS: DOM smoke test: overview, edit, decision recalculation, mocked storage write, task confirmation, historical view; no page errors. Actual browser reload persistence not tested.');b.close()
+from playwright.sync_api import expect, sync_playwright
+
+from test_browser import ORIGIN, nav, serve_dashboard
+
+
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path="/usr/bin/chromium", args=["--no-sandbox"])
+        page = browser.new_page(color_scheme="dark")
+        page.route(f"{ORIGIN}/**", serve_dashboard)
+        page.goto(ORIGIN)
+        assert page.locator("html").evaluate("(el) => getComputedStyle(el).colorScheme") == "light"
+        page.get_by_role("button", name="Talk to chatbot").press("Enter")
+        expect(nav(page, "Chatbot")).to_have_attribute("aria-current", "page")
+        expect(page.get_by_role("textbox", name="Ask a question")).to_be_focused()
+        nav(page, "Campaigns").click()
+        page.get_by_label("Filter by status").select_option("Planned")
+        expect(page.get_by_role("row").filter(has_text="Show-up nudges")).to_be_visible()
+        expect(page.get_by_role("row").filter(has_text="Organic search")).to_have_count(0)
+        browser.close()
+    print("PASS: light theme, keyboard chatbot shortcut, and campaign status filtering.")

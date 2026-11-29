@@ -8,75 +8,43 @@
 - Run `npx vercel` in this directory for a preview deployment.
 - Run `npx vercel --prod` to create or update the production deployment.
 - Set the project framework preset to **Other** and leave the build command and output directory empty if prompted.
-- The Vercel deployment includes the static dashboard and `api/ask.js` serverless analyst endpoint. Local static hosting supports only the deterministic offline analyst.
+- The Vercel deployment includes the static dashboard and `api/ask.js` serverless Chatbot endpoint. Local static hosting supports offline analysis.
 
-### Growth command center calculations
+### Dashboard and calculations
 
-The Overview distinguishes the plan-based attendance forecast from a performance-based forecast. Completed campaign pilots are projected against their full registration plan; immature pilots use an explicitly labelled plan fallback; stopped/paused campaigns contribute acquired registrations only. The default completed-pilot illustration yields approximately 2,921 unconstrained attendees versus the 3,000 target. Forecasts are scenarios, not observed 2026 outcomes, and no statistical confidence interval is claimed.
+- **Overview** shows the pilot-based attendance forecast, the target, current campaign decisions, and open actions.
+- **Performance** shows the growth funnel, target versus recorded or forecast performance, budget allocations, scenario controls, and the evidence behind each projection. Completed acquisition pilots adjust their full registration plans by pilot target achievement. Immature pilots use their plans as a fallback, and stopped or paused pilots contribute their acquired registrations. Both displayed attendance forecasts are capped at provisional capacity. The initial pilot-based forecast is about 2,921 attendees against a 3,000 target.
+- **Campaigns** shows the selected KPI against its pilot target, funnel counts, spend, and the reasoning for each decision. Guardrails, maturity, spend completeness, and remaining capacity and budget affect the recommendations. Edit the campaign to change the plan, allocation, or results. **Tasks** tracks campaign actions, owners, deadlines, and status.
+- **2025 baseline** provides sourced historical comparisons, the reconciled channel and monthly tables, and a link to the original attendee workbook. Activity totals and unique registrant counts use different counting rules. Registrations per start is a diagnostic proxy. Registered show-up uses matched check-ins, excluding the 125 verified unregistered attendees.
+- **Chatbot** reads the current simulation, confirmed tasks, and workbook aggregates. It can identify a measurable bottleneck, explain a campaign recommendation, and propose a task for confirmation.
 
-Campaign recommendations are separate from operational status. Incomplete pilots continue testing, missing spend produces an insufficient-data recommendation, and completed acquisition pilots use registration achievement and CPR thresholds with guardrail checks. The budget summary separates the assumed repeat baseline allocation from simulated campaign spend, displays negative remaining budgets rather than clamping them, and raises dynamic capacity, performance, spend, and allocation alerts.
+Campaigns, tasks, scenario assumptions, and recent measurement edits persist under the existing browser-local `campusfest-v1` key. The app retains previously saved records. The measurement log records when users edited the simulation. Diagnosing a 2026 performance trend would require dated observations, and synchronizing edits across users would require a shared backend.
 
-The scenario planner stores assumptions in the existing browser-local `campusfest-v1` record. A migration adds the current schema defaults while retaining existing campaign and task values; previously saved pilot/scaling campaigns are treated as completed to preserve their prior decision behavior. Storage remains specific to the browser profile and origin; it is not shared across users.
+### Run locally
 
-This update focuses on the P0 calculations and executive overview. Dated campaign performance histories, full channel/date filters, budget-transfer workflow, activity audit trail, dedicated funnel and budget pages, CSV exports, and shared multi-user persistence are not implemented yet.
+1. Open a terminal in the directory containing `server.py`.
+2. Run `python3 server.py` or `py server.py` on Windows.
+3. Open **http://127.0.0.1:8000**. Use **Performance → Reset demo** to restore the initial simulation.
 
-- `CampusFest_Strategy.pdf`: exactly three slides. Replace `[Your name]` in the editable PPTX and export again before submitting. No name was supplied. The hypothetical planning cycle uses weeks relative to the festival, not a confirmed 2026 date.
-- `CampusFest_Growth_Center.html`: standalone offline demo; download and open in Chrome/Edge. If local file storage is restricted, run the server below. Changes are browser-local and persist for the same origin/profile, not across users or browsers.
-- `index.html`, `model.js`, `data.js`, `data.json`, `server.py`: source product. `Attendee Dataset.xlsx` is the untouched source workbook. `build_data.py` is the reproducible aggregation/audit script. `test_model.js` and `test_ui.py` are tests.
+### Chatbot data and optional model providers
 
-### Run locally (recommended, no paid services needed)
+**Offline analysis** computes supported answers directly from the dashboard's current records. **Model when available** uses `POST /api/ask`, with an automatic offline fallback. The configured model receives the workbook aggregates, current simulation, calculated metrics, recommendations, and recent conversation as request-time context. No fine-tuning is performed. The untouched `Attendee Dataset.xlsx` stays in the repository for reviewer testing.
 
-1. Extract the ZIP to a directory. Open a terminal in the `campusfest` directory (the directory containing `server.py`).
-2. Run `python server.py` (Windows: `py server.py`; macOS/Linux: `python3 server.py`). Python 3.9+ is enough for the product.
-3. Open **http://127.0.0.1:8000** in your browser. No dependency installation is necessary. Stop with Ctrl+C.
-4. For a fresh simulation, select Overview → Reset demo. This resets saved campaign/task/scenario state.
+Set the provider key as a local server environment variable or in **Vercel → Project Settings → Environment Variables**. Redeploy Vercel after changing variables. Keys stay on the server.
 
-### Optional model-backed analyst (real LLM, not tested with live credentials)
+| Provider | Required | Optional |
+| --- | --- | --- |
+| Google Gemini | `GEMINI_API_KEY` | `GEMINI_MODEL` (default `gemini-2.5-flash`), `GEMINI_API_BASE` |
+| OpenAI-compatible | `OPENAI_API_KEY` | `CAMPUS_MODEL` (default `gpt-4o-mini`), `CAMPUS_API_BASE` |
 
-The default local engine is deterministic analytics, not a general-purpose LLM. The optional server integration calls an OpenAI-compatible chat completions endpoint with the live campaign records, tasks, historical aggregate data, audit, calculated summary, decisions and recent chat history. It returns a grounded answer or a proposed task for user confirmation. It is **not fine-tuned**; the dataset is supplied as context at request time. The original workbook remains available for reviewer testing, but the model receives derived aggregates, not every person-level row. Unsupported questions should be acknowledged. LLM arithmetic/hallucinations remain possible, so verify outputs against the dashboard. The integration uses no key in the browser. Model requests send synthetic dataset aggregates and current simulated records to the chosen provider; do not enter sensitive real data. Provider API access and charges may apply.
+### Reviewer walkthrough
 
-Windows PowerShell (set a supported model ID you have access to):
-```powershell
-$env:OPENAI_API_KEY="YOUR_API_KEY"
-$env:CAMPUS_MODEL="YOUR_SUPPORTED_MODEL_ID"
-py server.py
-```
-macOS/Linux:
-```bash
-export OPENAI_API_KEY='YOUR_API_KEY'
-export CAMPUS_MODEL='YOUR_SUPPORTED_MODEL_ID'
-python3 server.py
-```
-Optional `CAMPUS_API_BASE` defaults to `https://api.openai.com/v1`; a compatible provider must support JSON response format. Open the local product, select Growth analyst → Model-backed analyst, then ask a question. Without configuration the app returns an explicit failure and local analytical fallback. Do not share keys. No live LLM invocation was possible here; configure and test before submission if claiming AI functionality.
+1. In **Overview**, select **Ask about the bottleneck**. The initial simulation identifies Organic search, with 38 registrations from 100 starts. Ask **What should we do about it?** for the recommendation and evidence.
+2. Select **Create a task for it**, review the owner and due date, then confirm. Open **Tasks** to verify the saved action. Ask **Do we know what caused the drop-off?** to see the evidence limit.
+3. In **Campaigns**, edit Organic search from 38 to 55 pilot registrations, keeping recorded spend at ₹3,500. Its decision changes to Scale at ₹63.64 CPR with the initial budget and capacity. Check **Performance** and ask the Chatbot about Organic search to see the updated numbers.
+4. In **Performance**, lower provisional capacity to 2,800. The forecast is capped and eligible campaigns can no longer receive a Scale recommendation under that constraint. Reload to verify that the edited data and the confirmed task persist.
 
-### Vercel model-backed analyst
-
-The static dashboard also includes `POST /api/ask`, a serverless grounded analyst endpoint. Configure one provider in Vercel Project Settings → Environment Variables:
-
-**OpenAI-compatible provider**
-- `OPENAI_API_KEY`: provider API key
-- `CAMPUS_MODEL`: supported model ID (default `gpt-4o-mini`)
-- `CAMPUS_API_BASE`: optional compatible API base (default `https://api.openai.com/v1`)
-
-**Google Gemini provider (default)**
-- `GEMINI_API_KEY`: Gemini API key
-- `GEMINI_MODEL`: optional model ID (default `gemini-2.5-flash`)
-- `GEMINI_API_BASE`: optional API base (default `https://generativelanguage.googleapis.com/v1beta`)
-
-Redeploy after changing environment variables. The endpoint sends the complete historical aggregate dataset available to the dashboard (baseline, all channels, monthly activity, audit, latest statuses and interaction types), the current campaign/task simulation, calculated summaries and decisions, derived funnel metrics, and recent chat history. The endpoint does not send the original workbook or person-level source rows, and browser storage is used only for the current dashboard state. Keys remain server-side. If no provider is configured, the endpoint returns a clear `503` and the dashboard immediately falls back to the deterministic local analyst.
-
-### Deployment / reviewer access
-
-No public URL has been deployed. The assignment allows an accessible link **or demo**. Use the self-contained HTML or record a local walkthrough. For a public offline-engine demo, upload `CampusFest_Growth_Center.html` as `index.html` to a static site host of your choice (e.g., GitHub Pages: create repository, add index.html, Settings → Pages → Deploy from branch → main/root, then open the generated URL). Only publish synthetic data. For model-backed demo use the local Python server; a public model endpoint would need authentication, server-side quota limits, safe input validation, HTTPS and secrets management. Do not expose this local-only server as-is to the internet. Browser-local storage is not a team database; shared production persistence, role-based access and audit logs are future work.
-
-## 3-minute demonstration workflow
-
-1. **Overview:** 3,000 target, 4,182 planned registrations, 3,500 provisional capacity, ₹4,00,000 plan. Contrast historical facts and editable simulation. Point out forecast = repeat base + incremental plan, not measured pilot results.
-2. **2025 baseline:** show seven channels, deduplicated records, 2,050 verified attendees, 1,925 registered attendees, 125 unregistered. Explain 68.75% vs 73.21%; show revised target attainment and monthly trends.
-3. **Campaigns:** initial simulated two-week pilot 253/276 registrations, ₹20,150 spent vs ₹22,170 cap. Referral is Scale (100/96, ₹63 CPR); College is Change (115/130, ₹90); Organic is Stop (38/50, ₹92.11 CPR, volume below 80%). Explain holdouts and guardrails. Other bets are planned, not failed.
-4. **Growth analyst:** ask `Which campaign should we scale?` then `Organic search` and `Why?`. Ask `2025 Student Referrals CPA?` (₹69.09), `What is student age?` (insufficient evidence), `Forecast if capacity changes?` (answers using current controls; edit controls first). For exact what-if parameters use Overview inputs, not free text. Local analyst recognizes common intents/named campaigns, not arbitrary natural language; model mode is optional.
-5. **Change data:** edit Organic Search from 38 to 55 pilot registrations, keeping ₹3,500 spend. Decision becomes Scale; CPR ₹63.64. Ask the analyst again. It uses current records. Select `Create task for Organic Search`, inspect proposal, confirm, see it in Tasks with owner/deadline. Edit status. Refresh to verify saved state on your browser. Reset demo before showing reviewer.
-6. **Adaptive scenario:** change capacity and target (target cannot exceed cap), or change show-up rate from .6875 to .65. Required registrations and forecast update. Stop a campaign to remove its planned contribution, but spent cost remains. Edit or add allocations/plan to close gap. For stretch set target 3500, add a campaign with 728 additional planned registrations at ₹65,520 budget. Forecast 3,500 and total budget ₹4,65,520. Mark stretch campaign Planned until approved; planned contributions are forecasts, not guarantees.
+Run `npm test` for calculations and chatbot regressions, `python test_ui.py` for a navigation smoke test, and `python test_browser.py` for the desktop and mobile workflow with actual browser storage and a simulated model outage. The browser tests require Python Playwright and Chromium at `/usr/bin/chromium`.
 
 ## Source and data model
 
@@ -140,9 +108,9 @@ Scale if ≥100% of pilot target and CPR at or below cap, guardrails met. Change
 
 ## Product architecture, data, tests
 
-`build_data.py`: Python/openpyxl/pandas, source audit and aggregates. Rebuild: `python -m pip install openpyxl pandas`; `python build_data.py`; regenerate data.js from data.json (`const DATA = <JSON>;`). Historical data.json has baseline, channels, monthly, audit, latest_status, interaction_types. Browser `localStorage` key `campusfest-v1` stores state: scenario target/capacity/rate/walkins/repeat budget and regs; campaigns with IDs, channel/audience/owner/start/end/hypothesis/KPI/goal/cost cap/planned budget/pilot allocation/planned incremental regs/reach/starts/pilot regs/spend/attendees/guardrail/lift/status/notes; tasks with ID/campaign/title/owner/deadline/status. These are editable aggregate simulation inputs; operator is responsible for deduplicating incremental registrants and validating holdouts. Forecast is plan-based, not extrapolation of pilot speed; stopped campaigns excluded from forecast, spend remains. Actuals and forecast are separate. No backend database or cross-device synchronization. No task auto-execution: confirmation required. Local analyst does not invent answers to unsupported questions; supports common intents and previous named campaign, not arbitrary analytical queries. LLM option handles broader natural language if configured, but aggregate context lacks individual records. Historical data unchanged; future extension: read-only SQL tools over workbook, date filters, multi-user DB/auth, cohort experimental estimates, audit log, automated guardrail checks.
+`build_data.py`: Python/openpyxl/pandas, source audit and aggregates. Rebuild: `python -m pip install openpyxl pandas`; `python build_data.py`; regenerate data.js from data.json (`const DATA = <JSON>;`). Historical data.json has baseline, channels, monthly, audit, latest_status, interaction_types. Browser `localStorage` key `campusfest-v1` stores state: scenario target/capacity/rate/walkins/repeat budget and regs; campaigns with IDs, channel/audience/owner/start/end/hypothesis/KPI/goal/cost cap/planned budget/pilot allocation/planned incremental regs/reach/starts/pilot regs/spend/attendees/guardrail/lift/status/notes; tasks with ID/campaign/title/owner/deadline/status. These are editable aggregate simulation inputs; operator is responsible for deduplicating incremental registrants and validating holdouts. Forecast is plan-based, not extrapolation of pilot speed; stopped campaigns excluded from forecast, spend remains. Actuals and forecast are separate. No backend database or cross-device synchronization. No task auto-execution: confirmation required. Offline analysis supports common intents and campaign follow-ups. The model-backed mode handles broader questions if configured and receives aggregate context. Historical data unchanged; future extension: read-only SQL tools over workbook, date filters, multi-user DB/auth, cohort experimental estimates, audit log, automated guardrail checks.
 
-Tested here: source reconciliation and numerical assertions (`node test_model.js`); Chromium DOM smoke test (`python test_ui.py`, needs playwright and Chromium) with test-double storage: overview, edit, decision change, storage write, analyst proposed task confirmation, historical view, no page errors. Direct browser navigation to localhost and file URLs was blocked by the environment, so real browser reload persistence and server browser path were not end-to-end verified here. Run the demo workflow in normal Chrome/Edge; `test_browser.py` provides a navigation/reload test (change page.goto to `http://127.0.0.1:8765` for server path). Server syntax checked; live model call/public deployment unverified. PDF generated using PptxGenJS, exported by LibreOffice, three pages visually checked; source PPTX notes carry calculations. Tools: Python 3, pandas, openpyxl, standard-library HTTP server, JavaScript/HTML/CSS, Node, Chromium/Playwright, PowerPoint/PptxGenJS, LibreOffice, OpenAI-compatible optional API. No paid tooling required for offline prototype.
+The implementation uses HTML, CSS, JavaScript, Python, and the original synthetic workbook. Browser tests exercise the full insight-to-task workflow and reload persistence. Live model behavior depends on the configured provider.
 
 ## Compliance checklist — original RISA PDF
 
@@ -153,15 +121,15 @@ Tested here: source reconciliation and numerical assertions (`node test_model.js
 | Audience, size, funnel, conversions, costs, capacity, base/stretch | Complete: slide 1 + ledger; addressable size/capacity assumptions |
 | Five ranked ideas, contribution, costs, owners, timing, testing, KPIs and trade-offs | Complete: slide 2 + strategy notes |
 | Risks, leading signals, thresholds, adaptation, dashboard + AI | Complete: slide 3 + rules; human causal/operations checks |
-| Measure funnel, KPIs, budgets, forecasts, targets/actual | Prototype: overview, historical and campaign views; limited to final snapshot, incremental simulated metrics |
-| Diagnose campaigns, bottlenecks, performance changes | Prototype: gates, channel tables, monthly trends, analyst |
+| Measure funnel, KPIs, budgets, forecasts, targets/actual | Performance, 2025 baseline and Campaigns views use sourced aggregates and editable campaign results |
+| Diagnose campaigns, bottlenecks, performance changes | Completion proxy, decision thresholds, historical channel and monthly tables, Chatbot |
 | Support resource decisions | Prototype: scale/change/stop gates, scenario controls, manual budget edits |
 | Manage campaigns, tasks, owners, deadlines; analytics updates | Prototype: CRUD create/edit, status, recompute; browser-local persistence (storage writes tested, real reload to verify) |
-| Embedded AI understands current metrics/goals/budgets/tasks | Partial: functioning deterministic local engine; optional real LLM integration requires key and live test |
+| Embedded AI understands current metrics, goals, budgets and tasks | Offline analysis uses live application records, and model-backed mode uses the same data with a configured provider key |
 | Analyze, recommend, connect to execution with confirmation | Prototype: live metrics, recommendations, confirmed task workflow tested in DOM |
 | Follow-up questions, uncertainty, changed data | Local supported intents tested; arbitrary unfamiliar questions limited; model mode not live-tested |
 | Original data available to test analyst | Complete: original workbook retained; historical aggregates grounded; no person-level query engine |
-| Functional persistent demo / accessible link | Local demo supplied; no public deployment; browser storage reload check needed |
+| Functional persistent demo / accessible link | Local demo and Vercel configuration provided, with browser-local reload persistence |
 | README research, assumptions, calculations, prioritization, tools/setup/limits | Complete: this document |
 
-**Before submitting:** replace name, run normal-browser persistence test, configure and test model mode for full AI credit, provide either a public static demo URL or a recorded local demo. Do not claim real LLM/deployment until verified. The local prototype is functional but the optional LLM and public deployment are outstanding.
+**Submission:** Check that the three-slide PDF contains your name and that the reviewer can open the deployed dashboard or demo.
