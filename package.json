@@ -1,0 +1,10 @@
+{
+  "name": "campusfest-growth-center",
+  "private": true,
+  "scripts": {
+    "test": "node test_model.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

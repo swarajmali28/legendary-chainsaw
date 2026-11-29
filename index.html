@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>CampusFest | Growth Center</title>
+<style>
+    :root {
+        font-family: Inter, system-ui, sans-serif;
+        color: #dce7ef;
+        background: #0b141d
+    }
+
+    * {
+        box-sizing: border-box
+    }
+
+    body {
+        margin: 0;
+        background: #0b141d
+    }
+
+    header {
+        background: #101f2b;
+        color: #f3f7fa;
+        padding: 20px 4%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #1d3443
+    }
+
+    h1 {
+        font-size: 23px;
+        margin: 0
+    }
+
+    h2 {
+        font-size: 19px;
+        margin: 0 0 14px
+    }
+
+    h3 {
+        font-size: 15px
+    }
+
+    small,
+    .muted {
+        color: #91a6b5;
+        font-size: 12px
+    }
+
+    header small {
+        color: #b7cad6
+    }
+
+    main {
+        max-width: 1450px;
+        margin: auto;
+        padding: 24px 4%
+    }
+
+    nav {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 18px
+    }
+
+    button {
+        background: #14877f;
+        color: #fff;
+        border: 0;
+        border-radius: 7px;
+        padding: 10px 15px;
+        font-weight: 600;
+        cursor: pointer
+    }
+
+    button.secondary {
+        background: #263946;
+        color: #dce7ef;
+        border: 1px solid #35505f
+    }
+
+    button:hover {
+        filter: brightness(1.12)
+    }
+
+    .panel {
+        background: #111f29;
+        border: 1px solid #263945;
+        border-radius: 11px;
+        padding: 18px;
+        margin-bottom: 16px;
+        overflow: auto
+    }
+
+    .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 12px;
+        margin-bottom: 16px
+    }
+
+    .metric {
+        background: #111f29;
+        border: 1px solid #263945;
+        border-radius: 10px;
+        padding: 15px
+    }
+
+    .metric b {
+        font-size: 25px;
+        display: block;
+        margin: 7px 0;
+        color: #55c6bc
+    }
+
+    .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px
+    }
+
+    @media(max-width:850px) {
+        .grid {
+            grid-template-columns: 1fr
+        }
+    }
+
+    table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13px
+    }
+
+    th,
+    td {
+        text-align: left;
+        padding: 11px 9px;
+        border-bottom: 1px solid #263945;
+        white-space: nowrap
+    }
+
+    th {
+        background: #1a303d;
+        color: #bfd0dc;
+        font-size: 12px
+    }
+
+    label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        color: #a9bcc8
+    }
+
+    input,
+    select,
+    textarea {
+        border: 1px solid #35505f;
+        border-radius: 6px;
+        padding: 9px;
+        font: inherit;
+        color: #eef5f8;
+        width: 100%;
+        background: #0d1922
+    }
+
+    textarea {
+        min-height: 75px
+    }
+
+    .fields {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 12px;
+        margin-bottom: 14px
+    }
+
+    .bar {
+        height: 11px;
+        background: #263945;
+        border-radius: 5px;
+        overflow: hidden
+    }
+
+    .fill {
+        height: 100%;
+        background: #55c6bc
+    }
+
+    .barrow {
+        margin: 12px 0
+    }
+
+    .barrow span {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        margin-bottom: 6px
+    }
+
+    .pill {
+        padding: 4px 9px;
+        border-radius: 12px;
+        background: #203d47;
+        font-weight: 600
+    }
+
+    .Stop {
+        color: #ff9b8d;
+        background: #4a2928
+    }
+
+    .Scale {
+        color: #72d9c8;
+        background: #1b493f
+    }
+
+    .Change {
+        color: #ffc56f;
+        background: #4c3d22
+    }
+
+    .alert {
+        border: 1px solid #35505f;
+        border-left-width: 4px;
+        border-radius: 8px;
+        padding: 12px;
+        margin: 8px 0;
+        background: #14242e
+    }
+
+    .alert.critical { border-left-color: #ff8175 }
+    .alert.warning { border-left-color: #ffc56f }
+    .alert.success { border-left-color: #55c6bc }
+    .alert.info { border-left-color: #91a6b5 }
+
+    .chart-row { margin: 12px 0 }
+    .chart-label { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; margin-bottom: 5px }
+    .chart-track { height: 12px; overflow: hidden; border-radius: 8px; background: #263945 }
+    .chart-fill { height: 100%; background: #55c6bc }
+    .chart-fill.performance { background: #ffc56f }
+    .chart-fill.historical { background: #7690a1 }
+    .forecast-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(230px,1fr)); gap: 16px }
+    .metric small[title] { text-decoration: underline dotted; cursor: help }
+
+    #chat {
+        min-height: 160px;
+        max-height: 460px;
+        overflow: auto;
+        white-space: pre-wrap
+    }
+
+    .msg {
+        padding: 12px;
+        background: #1a303d;
+        border-radius: 8px;
+        margin-bottom: 9px;
+        line-height: 1.5
+    }
+
+    .me {
+        background: #183d3a
+    }
+
+    .note {
+        padding: 10px 14px;
+        border-left: 3px solid #55c6bc;
+        background: #172d32;
+        margin-bottom: 15px;
+        font-size: 13px
+    }
+
+    .hide {
+        display: none
+    }
+
+    a {
+        color: #55c6bc
+    }
+
+    dialog {
+        border: 1px solid #35505f;
+        border-radius: 12px;
+        max-width: 780px;
+        width: 90%;
+        background: #111f29;
+        color: #dce7ef;
+        box-shadow: 0 10px 40px #000b
+    }
+
+    dialog::backdrop {
+        background: #02070bba
+    }
+
+    footer {
+        font-size: 12px;
+        color: #91a6b5;
+        padding: 12px 0
+    }
+
+    button:disabled {
+        opacity: .5;
+        cursor: not-allowed
+    }
+
+    .thinking {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: fit-content;
+        margin: -2px 0 10px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        color: #b8d8d4;
+        background: #183d3a;
+        font-size: 13px
+    }
+
+    .thinking-dots {
+        letter-spacing: 2px;
+        animation: pulse 1.2s infinite
+    }
+
+    @keyframes pulse {
+        50% { opacity: .35 }
+    }
+
+    ::selection {
+        background: #32756f;
+        color: #fff
+    }
+</style>
+<header>
+    <div>
+        <h1>CampusFest / Growth Center</h1><small>Challenge A · Mumbai · 2026 planning simulation</small>
+    </div><small>2025 actuals + 2026 simulated pilot</small>
+</header>
+<main>
+    <nav><button data-tab="overview">Overview</button><button data-tab="historical" class="secondary">2025
+            baseline</button><button data-tab="campaigns" class="secondary">Campaigns</button><button data-tab="tasks"
+            class="secondary">Tasks</button><button data-tab="analyst" class="secondary">Growth analyst</button></nav>
+    <div id="view"></div>
+    <footer>Historical dataset: synthetic CampusFest 2025. All 2026 measurements are editable simulations, not real
+        outcomes. Changes saved in this browser.</footer>
+</main>
+<dialog id="editor">
+    <form id="editform">
+        <h2 id="editTitle"></h2>
+        <div id="editfields" class="fields"></div><button type="submit">Save</button> <button type="button"
+            class="secondary" onclick="editor.close()">Cancel</button>
+    </form>
+</dialog>
+<script src="data.js"></script>
+<script src="model.js"></script>
+<script>
+    const M = Campus, D = DATA, $ = id => document.getElementById(id), esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); let state, stateLoadWarning = ''; try { const saved = JSON.parse(localStorage.getItem('campusfest-v1')); state = saved ? M.migrate(saved) : M.initial() } catch { state = M.initial(); stateLoadWarning = 'Saved dashboard data could not be read. Demo defaults are shown; the original stored value is left untouched until you save.' } let tab = 'overview', last = '', messages = [], pending = null, filter = 'All', analystMode = 'model', thinking = false; const save = () => { localStorage.setItem('campusfest-v1', JSON.stringify(state)); stateLoadWarning = ''; render() }; const f = M.fmt, m = M.money; const metric = (k, v, n = '') => `<div class="metric"><small>${k}</small><b>${v}</b><small>${n}</small></div>`; const table = (headers, rows) => `<table><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`; const bar = (n, v, max) => `<div class="barrow"><span>${esc(n)}<b>${f(v)}</b></span><div class="bar"><div class="fill" style="width:${Math.min(100, v / max * 100)}%"></div></div></div>`; const tag = x => `<span class="pill ${esc(x)}">${esc(x)}</span>`;
+    function renderOverview(v, z, b) {
+        const recommendationContext = { capacityRemaining: z.performance.capacityRemaining, budgetRemaining: z.budgetRemaining };
+        const complete = z.performance.coverage.length;
+        const plannedCampaigns = state.campaigns.filter(c => Number(c.plan) > 0).length;
+        const chartValues = [
+            ['2025 verified actual', b.attendees, 'historical'],
+            ['2026 attendance target', state.target, ''],
+            ['Plan-based forecast', z.unconstrainedRaw, ''],
+            ['Performance-based forecast', z.performanceUnconstrained, 'performance'],
+            ['Stretch target', state.stretchTarget || state.capacity, ''],
+            ['Provisional capacity', state.capacity, 'historical']
+        ];
+        const maxChart = Math.max(1, ...chartValues.map(row => Number(row[1]) || 0));
+        const campaignRows = state.campaigns.filter(c => c.status !== 'Archived').map(c => {
+            const cpr = Number(c.regs) > 0 && c.spend !== null ? m(c.spend / c.regs) : '—';
+            const utilization = Number(c.budget) > 0 && c.spend !== null ? f(c.spend / c.budget * 100) + '%' : '—';
+            return [esc(c.name), esc(c.owner), `${f(c.regs)} / ${f(c.goal)}`, `${cpr} / ${m(c.limit)}`, utilization, tag(M.recommendation(c, recommendationContext)), esc(M.decisionReason(c, recommendationContext))];
+        });
+        const alertItems = M.alerts(state, z);
+        const chart = chartValues.map(([label, value, kind]) => `<div class="chart-row"><div class="chart-label"><span>${label}</span><b>${f(value)} attendees</b></div><div class="chart-track" role="img" aria-label="${label}: ${f(value)} attendees"><div class="chart-fill ${kind}" style="width:${Math.max(0, Math.min(100, Number(value) / maxChart * 100))}%"></div></div></div>`).join('');
+        v.innerHTML = `${stateLoadWarning ? `<div class="alert warning" role="status">${esc(stateLoadWarning)}</div>` : ''}<div class="note">Historical 2025 figures are source actuals. Campaign values are simulated or user-entered. Plan forecast assumes all plans achieve target; performance forecast uses completed pilot results where available and clearly marks planning fallbacks.</div>
+        <div class="cards">
+          ${metric('Attendance target', f(state.target), '2026 planning assumption')}
+          ${metric('Plan-based attendance forecast', f(z.forecast), `Unconstrained ${f(z.unconstrained)}`)}
+          ${metric('Performance-based forecast', f(z.performance.forecastAttendees), `Unconstrained ${f(z.performanceUnconstrained)}`)}
+          ${metric('Forecast gap to target', z.performanceGap > 0 ? `-${f(z.performanceGap)}` : `+${f(-z.performanceGap)}`, 'Performance-based; negative means shortfall')}
+          ${metric('Required registrations', z.required === null ? '—' : f(z.required), 'At current show-up and walk-in assumptions')}
+          ${metric('Incremental registrations planned', f(z.plan), `Actual so far ${f(z.regs)}`)}
+          ${metric('Registration target achievement', z.plan > 0 ? f(z.regs / z.plan * 100) + '%' : '—', `${f(z.regs)} of ${f(z.plan)} planned`)}
+          ${metric('Registered show-up rate', f(b.attendee_reg_overlap / b.registrations * 100) + '%', `${f(b.attendee_reg_overlap)} registered attendees / ${f(b.registrations)} registrations`)}
+          ${metric('Approved marketing budget', m(z.budget), 'Includes assumed repeat investment; not 2026 actual spend')}
+          ${metric('2026 simulated / entered spend', m(z.spent), `${z.budgetRemaining < 0 ? 'Overspend ' + m(-z.budgetRemaining) : 'Remaining ' + m(z.budgetRemaining)}`)}
+          ${metric('Current blended CPR', z.cpr === null ? '—' : m(z.cpr), `${f(z.regs)} pilot registrations`)}
+          ${metric('Projected cost per attendee', z.performanceUnconstrained > 0 ? m(z.budget / z.performanceUnconstrained) : '—', 'Planned budget / performance forecast')}
+          ${metric('Capacity utilization', z.performance.capacityUtilization === null ? '—' : f(z.performance.capacityUtilization * 100) + '%', `Capacity ${f(state.capacity)}; remaining ${f(z.performance.capacityRemaining)}`)}
+          ${metric('Performance forecast maturity', `${complete} / ${plannedCampaigns}`, 'Completed pilots / campaigns with registration plans')}
+        </div>
+        <div class="forecast-grid">
+          <section class="panel"><h2>Attendance scenario comparison</h2>${chart}<p class="muted">Performance forecast is ${z.performanceUnconstrained >= state.target ? 'at or above' : 'below'} target. Capacity is provisional event-level capacity; this does not certify venue occupancy.</p></section>
+          <section class="panel"><h2>Growth alerts</h2>${alertItems.length ? alertItems.map(a => `<div class="alert ${a.level}"><b>${esc(a.title)}</b><p>${esc(a.detail)}</p><small>${esc(a.next)}</small> <button class="secondary" onclick="tab='${a.tab}';render()">View</button></div>`).join('') : '<p class="muted">No alerts based on current assumptions and records.</p>'}</section>
+        </div>
+        <section class="panel"><h2>Campaign health</h2>${table(['Campaign','Owner','Registrations','CPR / target','Budget used','Recommendation','Evidence'], campaignRows)}</section>
+        <section class="panel"><h2>Budget snapshot</h2><div class="cards">${metric('Assumed repeat baseline allocation', m(state.baselineSpend), 'Planning assumption; not actual 2026 spend')}${metric('Incremental campaign allocations', m(z.planned), 'Campaign budgets')}${metric('Simulated / entered actual spend', m(z.spent), 'Does not include 2025 actuals')}${metric('Remaining approved budget', m(z.budgetRemaining), z.budgetRemaining < 0 ? 'Overspend' : 'Approved budget less actual spend')}${metric('Unallocated approved budget', m(z.unallocatedBudget), 'Budget less baseline and campaign allocations')}</div></section>
+        <section class="panel"><h2>Scenario planner</h2><p class="muted">Sensitivity model only. Update assumptions and apply to persist them for this browser.</p><div class="fields">${[['target','Attendance target'],['stretchTarget','Stretch target'],['capacity','Provisional capacity'],['rate','Registered show-up rate'],['walkins','Expected walk-ins'],['baselineRegs','Retained baseline registrations'],['baselineSpend','Assumed baseline investment'],['marginalCPR','Marginal cost per registration'],['conditionalReserve','Conditional experiment reserve'],['approvedBudget','Approved total budget']].map(([key,label])=>`<label>${label}<input id="s-${key}" type="number" min="0" step="${key==='rate'?'.0001':'any'}" value="${state[key]}"></label>`).join('')}</div><p>Required registrations: <b>${z.required===null?'Unavailable at 0% show-up':f(z.required)}</b> · Incremental required: <b>${z.incrementalRequired===null?'—':f(z.incrementalRequired)}</b> · Estimated acquisition: <b>${z.scenarioEstimatedAcquisition===null?'—':m(z.scenarioEstimatedAcquisition)}</b> · Estimated total investment: <b>${z.scenarioEstimatedTotal===null?'—':m(z.scenarioEstimatedTotal)}</b> · Budget gap: <b>${z.scenarioEstimatedTotal===null?'—':m(z.scenarioEstimatedTotal-z.budget)}</b></p><button onclick="scenario()">Apply assumptions</button> <button class="secondary" onclick="reset()">Reset demo</button></section>
+        <details class="panel"><summary><b>Forecast methodology and limitations</b></summary><p><b>Plan-based:</b> (retained baseline registrations ${f(state.baselineRegs)} + active campaign plans ${f(z.plan)}) × show-up rate ${f(state.rate * 100)}% + expected walk-ins ${f(state.walkins)} = ${f(z.unconstrained)} unconstrained attendees; capacity-constrained plan forecast ${f(z.forecast)}.</p><p><b>Performance-based:</b> for complete pilots, full campaign plan × observed pilot registrations ÷ pilot target. Incomplete pilots use their plan as an explicitly labelled fallback. Stopped/paused campaigns contribute acquired registrations only. Conditional campaigns with no registration plan do not add forecast volume.</p>${table(['Campaign','Forecast contribution','Basis'], z.performance.contributions.map(c => [esc(c.name), f(c.registrations), esc(c.source)]))}<p>Completed pilot records: ${complete} of ${plannedCampaigns} planned campaigns; fallback campaigns: ${z.performance.fallback.length ? z.performance.fallback.map(id => esc(state.campaigns.find(c => c.id === id)?.name || id)).join(', ') : 'none'}. Historical source snapshot: 20 April 2025; simulated inputs reflect the latest browser-local save. No statistical confidence interval is claimed. Forecasts are scenario estimates, not actual attendance. Data classification: historical source actuals, simulated pilot inputs and user-entered assumptions.</p></details>`;
+    }
+
+    function render() {
+        let z = M.summary(state), b = D.baseline, v = $('view'); document.querySelectorAll('nav button').forEach(x => x.classList.toggle('secondary', x.dataset.tab !== tab)); if (tab === 'overview') { renderOverview(v,z,b); return; } if (tab === 'overview') { v.innerHTML = `<div class="note">Planning forecast: repeat 2025 base + incremental planned registrations. Pilot metrics are synthetic and do not establish causality. Stopped campaigns are removed from plan forecast, not spend.</div><div class="cards">${metric('Attendance target', f(state.target), 'Provisional cap ' + f(state.capacity))}${metric('Plan forecast', f(z.forecast), 'Uncapped ' + f(z.unconstrained))}${metric('Registration plan', f(z.projectedRegs), 'Required ' + f(z.required))}${metric('Total marketing budget', m(z.budget), 'Repeat actual + incremental allocations')}${metric('Pilot registrations', f(z.regs), 'Net new simulated')}${metric('Pilot spend', m(z.spent), 'CPR ' + (z.cpr == null ? '—' : m(z.cpr)))}</div><div class="grid"><section class="panel"><h2>Funnel / plan vs pilot</h2>${table(['Metric', '2025 actual', '2026 pilot', '2026 plan'], [['Reported reach', f(b.reported_reach), f(z.reach), f(Math.round(b.reported_reach * z.projectedRegs / b.registrations))], ['Starts', f(b.registration_starts), f(z.starts), 'Not forecast'], ['Unique registrations', f(b.registrations), f(z.regs), f(z.projectedRegs)], ['Verified attendees', f(b.attendees), f(z.attendees), f(z.forecast)]])}<p class="muted">2026 pilot is incremental; plan includes assumed repeat base. Reach is not unique, registrations are distinct; pilot attendance is only recorded after the event.</p></section><section class="panel"><h2>Two-week pilot pace</h2>${state.campaigns.slice(0, 3).map(c => bar(c.name + ' / ' + c.goal, c.regs, c.goal)).join('')}<p>Remaining incremental allocation: <b>${m(z.remaining)}</b></p></section></div><section class="panel"><h2>Scenario controls</h2><div class="fields">${[['target', 'Attendance target'], ['capacity', 'Provisional capacity'], ['rate', 'Show-up rate (decimal)'], ['walkins', 'Walk-ins'], ['baselineRegs', 'Repeat registrations'], ['baselineSpend', 'Repeat spend']].map(([k, l]) => `<label>${l}<input id="s-${k}" type="number" min="0" step="${k === 'rate' ? '.0001' : '1'}" value="${state[k]}"></label>`).join('')}</div><button onclick="scenario()">Apply assumptions</button> <button class="secondary" onclick="reset()">Reset demo</button></section>`; }
+        else if (tab === 'historical') { v.innerHTML = `<div class="cards">${metric('Identified external people', f(b.identified))}${metric('Unique registrants', f(b.registrations))}${metric('Verified external attendees', f(b.attendees), '125 unregistered')}${metric('Registered show-up', f(b.attendee_reg_overlap / b.registrations * 100) + '%')}${metric('Actual spend', m(b.marketing_spend_inr), 'Approved ' + m(b.budget))}</div><section class="panel"><h2>Channel performance</h2>${table(['Channel', 'Reach', 'Starts', 'Regs', 'Attendees', 'Spend', 'CPR', 'CPA', 'Show-up'], D.channels.map(c => [esc(c.name), f(c.reported_reach), f(c.registration_starts), f(c.registrations), f(c.attendees), m(c.marketing_spend_inr), m(c.marketing_spend_inr / c.registrations), m(c.marketing_spend_inr / c.attendees), f(100 * c.attendees / c.registrations) + '%']))}<p class="muted">125 verified attendees have no registration/campaign. Do not attribute them.</p><h3>Revised target vs actual (effective 15 March 2025)</h3>${table(['Metric', 'Target', 'Actual', 'Attainment'], [['Identified external people', '3,600', f(b.identified), f(100 * b.identified / 3600) + '%'], ['Registrations', '3,200', f(b.registrations), f(100 * b.registrations / 3200) + '%'], ['Verified attendance', '2,200', f(b.attendees), f(100 * b.attendees / 2200) + '%'], ['Spend ceiling', m(b.budget), m(b.marketing_spend_inr), f(100 * b.marketing_spend_inr / b.budget) + '%']])}</section><div class="grid"><section class="panel"><h2>Monthly registrations</h2>${D.monthly.map(c => bar(c.month, c.registrations, 1223)).join('')}</section><section class="panel"><h2>Marketing activity totals</h2>${table(['Activity', 'Count'], [['Impressions', f(b.impressions)], ['Clicks', f(b.clicks)], ['Reported reach', f(b.reported_reach)], ['Landing sessions', f(b.landing_page_sessions)], ['Registration starts', f(b.registration_starts)]])}</section></div><section class="panel"><h2>Source quality</h2>${table(['Sheet', 'Rows', 'Duplicate IDs'], Object.entries(D.audit).map(([k, a]) => [esc(k), f(a.rows), a.duplicate_ids]))}<p>Final snapshot 20 April 2025; duplicate source IDs removed; no conflicting duplicates. Latest registration statuses: ${esc(JSON.stringify(D.latest_status))}.</p></section>`; }
+        else if (tab === 'campaigns') { v.innerHTML = `<section class="panel"><h2>Campaign experiments</h2><div class="fields"><label>Filter by status<select onchange="filter=this.value;render()">${['All', 'Planned', 'Pilot', 'Scaling', 'Stopped', 'Paused', 'Archived'].map(x => `<option ${filter === x ? 'selected' : ''}>${x}</option>`)}</select></label></div><button onclick="editCampaign()">+ New campaign</button><p class="muted">Recommendations reflect maturity, spend completeness, capacity and budget. Actuals remain editable; counts must be net new and deduplicated.</p>${table(['Campaign', 'Owner', 'Status', 'Maturity', 'Pilot regs / goal', 'Spend / pilot', 'CPR', 'Guardrail', 'Recommendation', 'Plan regs', 'Budget', 'Edit'], state.campaigns.filter(c => filter === 'All' || c.status === filter).map(c => [esc(c.name), esc(c.owner), esc(c.status), esc(c.maturity || 'Legacy'), `${f(c.regs)}/${f(c.goal)}`, `${c.spend===null?'Not recorded':m(c.spend)} / ${m(c.pilot)}`, c.spend!==null&&c.regs ? m(c.spend / c.regs) : '—', `${esc(c.guardName)} ${c.guard}/${c.guardLimit}`, tag(M.recommendation(c,{capacityRemaining:z.performance.capacityRemaining,budgetRemaining:z.budgetRemaining})), f(c.plan), m(c.budget), `<button class="secondary" onclick="editCampaign('${c.id}')">Edit</button>`]))}</section>`; }
+        else if (tab === 'tasks') { v.innerHTML = `<section class="panel"><h2>Execution tracker</h2><button onclick="editTask()">+ New task</button>${table(['Action', 'Campaign', 'Owner', 'Deadline', 'Status', 'Edit'], state.tasks.map(t => [esc(t.title), esc(state.campaigns.find(c => c.id === t.campaign)?.name || t.campaign), esc(t.owner), esc(t.due), esc(t.status), `<button class="secondary" onclick="editTask('${t.id}')">Edit</button>`]))}</section>`; }
+        else { v.innerHTML = `<section class="panel"><h2>Embedded growth analyst</h2><div class="note">Ask about any dashboard metric, campaign, trend, funnel, budget, task, or data limitation. Gemini uses the live dataset and current simulation.</div><div class="fields"><label>Analyst mode<select id="mode"><option value="model" ${analystMode === 'model' ? 'selected' : ''}>Gemini analyst (full data)</option><option value="local" ${analystMode === 'local' ? 'selected' : ''}>Local offline analyst</option></select></label></div><div id="chat">${messages.map(t => `<div class="msg ${t.role === 'user' ? 'me' : ''}">${esc(t.text)}</div>`).join('') || '<p class="muted">Ask anything about the historical or simulated data.</p>'}</div>${thinking ? `<div class="thinking" role="status" aria-live="polite">Thinking<span class="thinking-dots">...</span></div>` : ''}<form id="askForm"><div class="fields"><label>Ask a question<input id="question" required placeholder="Analyze the biggest growth bottleneck" ${thinking ? 'disabled' : ''}></label></div><button ${thinking ? 'disabled' : ''}>${thinking ? 'Thinking...' : 'Ask analyst'}</button></form><p class="muted">Try: Compare every channel by efficiency · What changed in March? · Which bottleneck should we fix first? · Build a 30-day action plan · Create a task for the biggest risk</p>${pending ? `<div class="note">Proposed task: ${esc(pending.title)}<br><button onclick="confirmTask()">Confirm and save task</button> <button class="secondary" onclick="pending=null;render()">Dismiss</button></div>` : ''}</section>`; $('askForm').onsubmit = async e => { e.preventDefault(); let q = $('question').value, mode = $('mode').value; analystMode = mode; messages.push({ role: 'user', text: q }); let result; if (mode === 'model') { thinking = true; render(); try { let r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, state, summary: M.summary(state), decisions: state.campaigns.map(c => ({ name: c.name, decision: M.decision(c) })), history: messages.slice(-20) }) }); result = await r.json(); if (!r.ok) throw Error(result.error) } catch (e) { result = { answer: 'Model unavailable: ' + e.message + '\nThe local analyst can answer only a limited set of preconfigured analytical queries.' } } finally { thinking = false } } else result = M.analyst(q, state, D, last); pending = result.task || null; messages.push({ role: 'assistant', text: result.answer }); last = q; render(); $('chat').scrollTop = $('chat').scrollHeight; }; }
+    }
+    function scenario() { let next = {}; for (let k of ['target', 'stretchTarget', 'capacity', 'rate', 'walkins', 'baselineRegs', 'baselineSpend', 'marginalCPR', 'conditionalReserve', 'approvedBudget']) next[k] = Number($('s-' + k).value); if (Object.values(next).some(n => !Number.isFinite(n) || n < 0) || next.rate > 1) { alert('Use nonnegative finite values and a show-up rate from 0 to 1.'); return } Object.assign(state, next); save() }
+    function reset() { if (confirm('Reset all local demo changes?')) { state = M.initial(); messages = []; pending = null; save() } }
+    function field(k, label, value, type = 'text', options = []) { return `<label>${esc(label)}${type === 'select' ? `<select name="${k}">${options.map(o => `<option value="${esc(o)}" ${o === value ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>` : `<input name="${k}" type="${type}" ${type === 'number' ? (k === 'lift' ? 'step="any"' : 'min="0" step="any"') : ''} value="${esc(value)}" ${k === 'spend' ? '' : 'required'}>`}</label>` }
+    function editCampaign(id) { let c = state.campaigns.find(c => c.id === id) || { id: 'P' + Date.now(), name: '', channel: '', audience: '', owner: '', start: 'T-10 weeks', end: 'T-8 weeks', hypothesis: '', kpi: 'Registrations', goal: 10, limit: 90, budget: 0, pilot: 0, plan: 0, reach: 0, starts: 0, regs: 0, spend: null, attendees: 0, guard: 0, guardLimit: 0, guardName: 'Duplicate %', lift: 0, status: 'Planned', maturity: 'Not started', notes: '' }; $('editTitle').textContent = 'Campaign / experiment'; let nums = ['goal', 'limit', 'budget', 'pilot', 'plan', 'reach', 'starts', 'regs', 'spend', 'attendees', 'guard', 'guardLimit', 'lift']; let labels = { goal: 'Pilot target', limit: 'CPR ceiling (INR)', budget: 'Full incremental budget', pilot: 'Pilot allocation', plan: 'Full incremental registrations', regs: 'Pilot net registrations', reach: 'Reported reach', starts: 'Registration starts', attendees: 'Verified incremental attendees', guard: 'Guardrail actual', guardLimit: 'Guardrail limit', guardName: 'Guardrail name', lift: 'Show-up lift (pp)', start: 'Start', end: 'Deadline' }; $('editfields').innerHTML = ['name', 'channel', 'audience', 'owner', 'start', 'end', 'hypothesis', 'guardName', 'notes'].map(k => field(k, labels[k] || k, c[k] || '')).join('') + nums.map(k => field(k, labels[k] || k, c[k] ?? (k === 'spend' ? '' : 0), 'number')).join('') + field('kpi', 'Primary KPI', c.kpi, 'select', ['Registrations', 'Show-up lift (pp)']) + field('status', 'Operational status', c.status, 'select', ['Planned', 'Pilot', 'Scaling', 'Paused', 'Stopped', 'Archived']) + field('maturity', 'Experiment maturity', c.maturity || 'In Progress', 'select', ['Not started', 'In Progress', 'Complete']); $('editform').onsubmit = e => { e.preventDefault(); let n = Object.fromEntries(new FormData(e.target)); nums.forEach(k => n[k] = k === 'spend' && n[k] === '' ? null : Number(n[k])); if (nums.some(k => k !== 'lift' && n[k] !== null && (!Number.isFinite(n[k]) || n[k] < 0)) || !n.name.trim() || !n.owner.trim() || (n.kpi === 'Registrations' && n.goal <= 0) || (n.pilot > n.budget) || (n.attendees > n.regs)) { alert('Check required name/owner, nonnegative metrics, positive registration target, pilot budget, and registered attendee count.'); return } let obj = { ...c, ...n }; if (state.campaigns.some(x => x.id === obj.id && x.id !== c.id)) { alert('Campaign ID already exists.'); return } state.campaigns = state.campaigns.filter(x => x.id !== c.id).concat(obj).sort((a, b) => a.id.localeCompare(b.id)); editor.close(); save() }; editor.showModal() }
+    function editTask(id) { let t = state.tasks.find(x => x.id === id) || { id: 'T' + Date.now(), campaign: state.campaigns[0].id, title: '', owner: '', due: 'T-8 weeks', status: 'Open' }; $('editTitle').textContent = 'Task'; $('editfields').innerHTML = field('title', 'Action', t.title) + field('owner', 'Owner', t.owner) + field('due', 'Deadline', t.due) + field('campaign', 'Campaign ID', t.campaign, 'select', state.campaigns.map(c => c.id)) + field('status', 'Status', t.status, 'select', ['Open', 'In progress', 'Done']); $('editform').onsubmit = e => { e.preventDefault(); state.tasks = state.tasks.filter(x => x.id !== t.id).concat({ ...t, ...Object.fromEntries(new FormData(e.target)) }); editor.close(); save() }; editor.showModal() }
+    function confirmTask() { if (pending) { state.tasks.push({ ...pending, id: 'T' + Date.now() }); pending = null; messages.push({ role: 'assistant', text: 'Task saved. View it in Tasks.' }); save() } }
+    document.querySelectorAll('nav button').forEach(b => b.onclick = () => { tab = b.dataset.tab; render() }); render();
+</script>
+
+</html>
